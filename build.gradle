@@ -193,17 +193,21 @@ def reobfJars = []
 	]
 	merged.each { jar ->
 		releaseJars << jar
-		reobfJars << tasks.named("reobf${jar.name.capitalize()}", ReobfuscatedJar).configure { reobf ->
+		def reobfName = "reobf${jar.name.capitalize()}"
+		tasks.named(reobfName, ReobfuscatedJar).configure { reobf ->
 			reobf.archiveClassifier.set(flavor)
 			reobf.destinationDirectory.set(layout.buildDirectory.dir('dist'))
 		}
+		// Rule-based tasks are referenced by name: passing their providers to dependsOn
+		// ends in "Could not determine the dependencies of task ':assembleAll'" (NPE).
+		reobfJars << reobfName
 	}
 }
 
 tasks.register('assembleAll') {
 	group = 'build'
 	description = 'Builds all four release jars (BuildCraft + buildcraft-compat, client + server)'
-	dependsOn releaseJars
+	dependsOn releaseJars.collect { it.name }
 	dependsOn reobfJars
 }
 
