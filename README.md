@@ -1,5 +1,9 @@
 # BuildCraft-FakePlayers
 
+**Готовые jar'ы:** [релиз `v7.1.23-2`](https://github.com/Max-Haswell/BuildCraft/releases/tag/v7.1.23-2)
+(`-client` / `-server` для BuildCraft и buildcraft-compat, плюс `SHA256SUMS`).
+Свежая сборка из ветки — pre-release [`nightly`](https://github.com/Max-Haswell/BuildCraft/releases/tag/nightly).
+
 Патч-форк **BuildCraft 7.1.23** (Minecraft 1.7.10) для гибридных Bukkit+Forge серверов
 (Cauldron / Thermos / Magma): машины BuildCraft начинают действовать от лица
 игрока-владельца и стреляют настоящими Bukkit-событиями, поэтому региональная защита
