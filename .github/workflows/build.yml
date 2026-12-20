@@ -122,7 +122,15 @@ jobs:
               compat = 'Compat' in jar
               with zipfile.ZipFile(jar) as z:
                   names = set(z.namelist())
-                  print('== %s (%d entries)' % (jar, len(names)))
+                  classes = [n for n in names if n.endswith('.class')]
+                  print('== %s (%d entries, %d classes)' % (jar, len(names), len(classes)))
+
+                  # The released jar must be the whole mod: a base jar that lost its classes
+                  # (or an old 7.1.x base, which still ships cofh.api) would be silent damage.
+                  if len(classes) < 800:
+                      PROBLEMS.append('%s: only %d classes, the base jar looks wrong' % (jar, len(classes)))
+                  if any(n.startswith('cofh/') for n in names):
+                      PROBLEMS.append('%s: contains cofh.api, that is the 7.1.x base jar' % jar)
 
                   required = ['mcmod.info']
                   if compat:
