@@ -141,14 +141,14 @@ public final class EventConfig
 
 	private static boolean readBoolean(Configuration cfg, String category, String name, String comment, boolean defaultValue, String oldName)
 	{
-		Property property = cfg.getBoolean(name, category, defaultValue, comment);
+		Property property = cfg.get(category, name, defaultValue, comment);
 		migrate(cfg, oldName, property);
 		return property.getBoolean();
 	}
 
 	private static int readInt(Configuration cfg, String category, String name, String comment, int defaultValue, int min, int max, String oldName)
 	{
-		Property property = cfg.getInt(name, category, defaultValue, min, max, comment);
+		Property property = cfg.get(category, name, defaultValue, min, max, comment);
 		migrate(cfg, oldName, property);
 		return property.getInt();
 	}

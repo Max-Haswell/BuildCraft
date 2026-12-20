@@ -101,7 +101,7 @@ def compileFlavor = { String flavor ->
 		destinationDirectory = layout.buildDirectory.dir("classes/${flavor}")
 
 		options.encoding = 'UTF-8'
-		options.compilerArgs << '-Xlint:-options'
+		options.compilerArgs << '-Xlint:-options' << '-Xmaxerrs' << '500'
 		sourceCompatibility = '1.8'
 		targetCompatibility = '1.8'
 	}
@@ -116,7 +116,7 @@ tasks.register('compileCompat', JavaCompile) {
 	destinationDirectory = layout.buildDirectory.dir('classes/compat')
 
 	options.encoding = 'UTF-8'
-	options.compilerArgs << '-Xlint:-options'
+	options.compilerArgs << '-Xlint:-options' << '-Xmaxerrs' << '500'
 	sourceCompatibility = '1.8'
 	targetCompatibility = '1.8'
 }
