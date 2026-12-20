@@ -44,29 +44,20 @@ public abstract class BlockHatched extends BlockBuildCraft
 	}
 
 	@Override
-	public IIcon getIcon(IBlockAccess access, int x, int y, int z, int side)
+	public IIcon getIconForPass(IBlockAccess access, int x, int y, int z, int side, int pass)
 	{
 		// The quarry's pipe connection method has no idea about "sides".
-		if (this.renderPass == 1)
+		if (pass == 1)
 			return Utils.isPipeConnected(access, x, y, z, ForgeDirection.getOrientation(side), IPipeTile.PipeType.ITEM) ? this.itemHatch : BuildCraftCore.transparentTexture;
 		else
-			return super.getIcon(access, x, y, z, side);
+			return super.getIconForPass(access, x, y, z, side, pass);
 	}
 
 	@Override
-	public IIcon getIconAbsolute(IBlockAccess access, int x, int y, int z, int side, int meta)
+	public IIcon getIconForPass(int side, int meta, int pass)
 	{
-		if (this.renderPass == 0)
-			return super.getIconAbsolute(access, x, y, z, side, meta);
-		else
-			return null;
-	}
-
-	@Override
-	public IIcon getIconAbsolute(int side, int meta)
-	{
-		if (this.renderPass == 0)
-			return super.getIconAbsolute(side, meta);
+		if (pass == 0)
+			return super.getIconForPass(side, meta, pass);
 		else
 			return side == 1 ? this.itemHatch : null;
 	}

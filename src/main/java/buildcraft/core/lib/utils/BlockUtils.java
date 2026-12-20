@@ -337,10 +337,10 @@ public final class BlockUtils
 	{
 		if (!force)
 		{
+			// BuildCraft 7.2.x dropped the unsafe chunk accessors, so this is a plain lookup now
 			if (y < 0 || y > 255)
 				return null;
-			Chunk chunk = ThreadSafeUtils.getChunk(world, x >> 4, z >> 4);
-			return chunk != null ? chunk.getTileEntityUnsafe(x & 15, y, z & 15) : null;
+			return world.getTileEntity(x, y, z);
 		}
 		else
 			return world.getTileEntity(x, y, z);
@@ -357,8 +357,7 @@ public final class BlockUtils
 		{
 			if (y < 0 || y > 255)
 				return Blocks.air;
-			Chunk chunk = ThreadSafeUtils.getChunk(world, x >> 4, z >> 4);
-			return chunk != null ? chunk.getBlock(x & 15, y, z & 15) : Blocks.air;
+			return world.getBlock(x, y, z);
 		}
 		else
 			return world.getBlock(x, y, z);
@@ -376,8 +375,7 @@ public final class BlockUtils
 		{
 			if (y < 0 || y > 255)
 				return 0;
-			Chunk chunk = ThreadSafeUtils.getChunk(world, x >> 4, z >> 4);
-			return chunk != null ? chunk.getBlockMetadata(x & 15, y, z & 15) : 0;
+			return world.getBlockMetadata(x, y, z);
 		}
 		else
 			return world.getBlockMetadata(x, y, z);
