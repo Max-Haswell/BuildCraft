@@ -150,7 +150,8 @@ def mergedJar = { String taskName, String archiveName, String baseArtifact, Obje
 		archiveBaseName = project.provider {
 			"${archiveName}-v${baseVersionOf(baseArtifact)}-GTNH${releaseSuffix}"
 		}
-		archiveVersion = null
+		// the version is already part of the base name (GTNH release + release number)
+		archiveVersion = ''
 		archiveClassifier = flavor
 		destinationDirectory = layout.buildDirectory.dir('dist')
 		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
