@@ -1,0 +1,82 @@
+{
+  "_comment": [
+    "Where the jars in lib/ come from. tools/fetch_dependencies.py reads this file before",
+    "every build: it asks the repositories for the newest version, then downloads what is",
+    "configured here and writes lib/versions.lock with what was actually used.",
+    "",
+    "mode = latest  - take the newest version matching `line`",
+    "mode = pinned  - take `version`, but keep reporting the newest available one",
+    "",
+    "BuildCraft and buildcraft-compat are pinned on purpose: this repository is a *source*",
+    "fork of 48 BuildCraft classes, so bumping the base jar is a port, not a download.",
+    "GTNH's 7.1.x line (7.1.40 ... 7.1.66) is a heavily reworked and reformatted code base",
+    "and cannot be mixed with 7.1.23-era copies of those classes. The version check still",
+    "runs on every build and prints what is available upstream, see the build log."
+  ],
+  "maven_repositories": [
+    "https://nexus.gtnewhorizons.com/repository/public/"
+  ],
+  "github_repository": "Max-Haswell/EventHelper",
+  "artifacts": [
+    {
+      "id": "buildcraft",
+      "source": "maven",
+      "group": "com.github.GTNewHorizons",
+      "artifact": "BuildCraft",
+      "target": "BuildCraft",
+      "classifiers": ["", "-dev", "-sources"],
+      "line": "^7\\.1\\.",
+      "mode": "pinned",
+      "version": "7.1.23",
+      "required": true,
+      "note": "base jar for the merge + compile classpath"
+    },
+    {
+      "id": "buildcraft-compat",
+      "source": "maven",
+      "group": "com.github.GTNewHorizons",
+      "artifact": "BuildCraftCompat",
+      "target": "BuildCraftCompat",
+      "classifiers": ["", "-dev", "-sources"],
+      "line": "^7\\.1\\.",
+      "mode": "pinned",
+      "version": "7.1.7",
+      "required": true,
+      "note": "base jar for the compat merge + compile classpath"
+    },
+    {
+      "id": "notenoughitems",
+      "source": "maven",
+      "group": "com.github.GTNewHorizons",
+      "artifact": "NotEnoughItems",
+      "target": "NotEnoughItems",
+      "classifiers": ["-dev", "-sources"],
+      "line": "^[0-9]+\\.[0-9]+",
+      "mode": "latest",
+      "required": false,
+      "note": "runtime companion, our code does not reference it directly"
+    },
+    {
+      "id": "codechickencore",
+      "source": "maven",
+      "group": "com.github.GTNewHorizons",
+      "artifact": "CodeChickenCore",
+      "target": "CodeChickenCore",
+      "classifiers": ["-dev", "-sources"],
+      "line": "^[0-9]+\\.[0-9]+",
+      "mode": "latest",
+      "required": false,
+      "note": "runtime companion (contains CodeChickenLib since the GTNH 1.4.x line)"
+    },
+    {
+      "id": "eventhelper",
+      "source": "github",
+      "target": "EventHelper",
+      "repository": "Max-Haswell/EventHelper",
+      "asset_patterns": ["-dev.jar", ".jar"],
+      "mode": "latest",
+      "required": true,
+      "note": "server flavor only: protection checks are forwarded to EventHelper"
+    }
+  ]
+}

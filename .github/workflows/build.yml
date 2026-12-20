@@ -41,6 +41,11 @@ jobs:
         with:
           gradle-version: '8.8'
 
+      - name: Update dependency jars
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/fetch_dependencies.py
+
       - name: Build all four release jars
         id: gradle
         continue-on-error: true
@@ -92,6 +97,7 @@ jobs:
         run: |
           mkdir -p dist
           cp build/dist/*.jar dist/
+          cp lib/versions.lock dist/versions.lock
           cd dist && sha256sum *.jar > SHA256SUMS
           ls -l
 

@@ -45,7 +45,8 @@
 
 1. Удалить из `mods/` стоковые `buildcraft-7.1.23.jar` / `buildcraft-compat-7.1.7.jar`.
 2. Сервер (гибрид Cauldron/Thermos/Magma):
-   * `mods/EventHelper-1.7.10-1.11.jar` — обязателен;
+   * `mods/EventHelper-v1.13.12.jar` — обязателен (последний релиз форка
+     `Max-Haswell/EventHelper`);
    * `mods/BuildCraft-FakePlayers-7.1.23-X-server.jar`;
    * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.1.7-X-server.jar`.
 3. Клиент:
@@ -113,6 +114,43 @@ python3 tools/check_patches.py   # быстрые статические про�
 Требуется JDK 17 для Gradle (JDK 8 для компиляции подтягивается toolchain'ом).
 Первый запуск скачивает Minecraft 1.7.10 / Forge 10.13.4.1614 через RetroFuturaGradle.
 
+## Зависимости и их обновление
+
+Перед каждой сборкой (и локальной, и в CI) выполняется `tools/fetch_dependencies.py`:
+он спрашивает репозитории о последних версиях, скачивает нужные jar'ы в `lib/`
+и пишет `lib/versions.lock` — по нему в текст релиза попадает таблица версий.
+
+```bash
+python3 tools/fetch_dependencies.py           # обновить lib/
+python3 tools/fetch_dependencies.py --check    # только показать, что доступно
+python3 tools/fetch_dependencies.py --only eventhelper
+```
+
+| Компонент | Откуда | Версия | Политика |
+|---|---|---|---|
+| EventHelper | GitHub Releases `Max-Haswell/EventHelper` | 1.13.12 | всегда последний релиз форка |
+| NotEnoughItems | GTNH nexus | 2.9.35-GTNH | всегда последняя |
+| CodeChickenCore | GTNH nexus | 1.5.3 | всегда последняя |
+| BuildCraft | GTNH nexus | 7.1.23 | закреплена, см. ниже |
+| buildcraft-compat | GTNH nexus | 7.1.7 | закреплена, см. ниже |
+
+`CodeChickenLib` больше не используется: в GTNH-линии он лежит внутри
+`CodeChickenCore`, отдельный jar не нужен.
+
+**Почему BuildCraft и buildcraft-compat закреплены.** Это не обычные библиотеки, а
+база для слияния: 48 классов из `src/main/java` — переделанные копии классов BuildCraft
+(в них вписано 161 изменение, см. `tools/check_patches.py`). Чтобы поднять версию базы,
+эти классы нужно портировать на новый исходник, а не просто скачать новый jar.
+Ветка GTNH 7.1.x после 7.1.23 переписана и переформатирована (только в
+`TileGenericPipe` около 2,5 тысяч изменённых строк), поэтому смешивать её с копиями
+эпохи 7.1.23 нельзя — получится нерабочий гибрид. Пока порт не сделан, скрипт
+всё равно проверяет upstream и показывает в логе сборки и в тексте релиза, что там
+уже есть версия новее.
+
+Если репозиторий недоступен, скрипт падает — сборка не выпускается с неполным набором
+зависимостей. Артефакты без пометки `required` (NEI, CodeChickenCore) в этом случае
+пропускаются с предупреждением.
+
 ## CI и релизы
 
 * `.github/workflows/build.yml` — проверки + сборка на каждый push/PR, артефакты в Actions.
@@ -126,8 +164,9 @@ python3 tools/check_patches.py   # быстрые статические про�
   их в релизе `BuildCraft - v<версия>`.
 * Текст релиза не пишется руками: `tools/render_release_notes.py` собирает его из
   `CHANGELOG.md` (секция нужной версии + таблица изменений со ссылками на коммиты),
-  таблицы файлов, инструкции по установке и списка проверок после запуска.
-  `tools/check_patches.py` падает, если для текущего `modVersion` нет секции в `CHANGELOG.md`.
+  таблицы файлов, таблицы версий зависимостей, инструкции по установке и списка проверок
+  после запуска. `tools/check_patches.py` падает, если для текущего `modVersion` нет секции
+  в `CHANGELOG.md`.
 
 ```bash
 python3 tools/render_release_notes.py --version 7.1.23-2   # посмотреть будущий текст релиза

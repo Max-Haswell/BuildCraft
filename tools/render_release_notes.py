@@ -14,6 +14,7 @@ Usage:
     python3 tools/render_release_notes.py --version 7.1.23-2 --output notes.md
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -45,7 +46,7 @@ INSTALL = """### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
 2. Удалите из `mods/` стоковые `buildcraft-7.1.23.jar` и `buildcraft-compat-7.1.7.jar`, если они стоят.
-3. На **сервер** положите в `mods/`: `EventHelper-1.7.10-1.11.jar`,
+3. На **сервер** положите в `mods/`: `EventHelper-v1.13.12.jar`,
    `BuildCraft-FakePlayers-{version}-server.jar`, при необходимости
    `BuildCraft-Compat-FakePlayers-{version}-server.jar`.
 4. На **клиент** положите в `mods/`: `BuildCraft-FakePlayers-{version}-client.jar`,
@@ -124,6 +125,44 @@ def link_commits(cell, repo):
     return HASH_RE.sub(replace, cell)
 
 
+DEPENDENCY_LABELS = {
+    'buildcraft': 'BuildCraft (база для слияния)',
+    'buildcraft-compat': 'buildcraft-compat (база для слияния)',
+    'notenoughitems': 'NotEnoughItems',
+    'codechickencore': 'CodeChickenCore',
+    'eventhelper': 'EventHelper',
+}
+
+
+def dependency_table():
+    """Renders lib/versions.lock (written by tools/fetch_dependencies.py) as a table."""
+    for candidate in ('lib/versions.lock', 'dist/versions.lock', 'versions.lock'):
+        path = os.path.join(ROOT, candidate)
+        if os.path.isfile(path):
+            break
+    else:
+        return ''
+
+    try:
+        with open(path, encoding='utf-8') as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return ''
+
+    rows = ['| Компонент | Версия |', '|---|---|']
+    for key in ('buildcraft', 'buildcraft-compat', 'notenoughitems', 'codechickencore', 'eventhelper'):
+        entry = data.get(key)
+        if not entry:
+            continue
+        version = entry.get('version', '?')
+        if entry.get('newest') and entry['newest'] != version:
+            version += ' (в upstream уже {})'.format(entry['newest'])
+        rows.append('| {} | `{}` |'.format(DEPENDENCY_LABELS.get(key, key), version))
+    if len(rows) == 2:
+        return ''
+    return '### Версии зависимостей\n\n' + '\n'.join(rows)
+
+
 def render(version, repo, branch):
     summary, rows = changelog_section(version)
 
@@ -145,6 +184,10 @@ def render(version, repo, branch):
     else:
         changes.append('В `CHANGELOG.md` нет секции для версии `{}`.'.format(version))
     parts.append('\n'.join(changes))
+
+    dependencies = dependency_table()
+    if dependencies:
+        parts.append(dependencies)
 
     parts.append(INSTALL.format(version=version))
     parts.append(FOOTER.format(repo=repo, branch=branch))
