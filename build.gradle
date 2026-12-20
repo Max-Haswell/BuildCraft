@@ -89,7 +89,10 @@ def libraries = files(
 		libJars('BuildCraft-*-dev.jar'),
 		libJars('BuildCraftCompat-*-dev.jar'),
 		libJars('NotEnoughItems-*-dev.jar'),
-		libJars('CodeChickenCore-*-dev.jar')
+		libJars('CodeChickenCore-*-dev.jar'),
+		// GTNH BuildCraft 7.1.x still shaded cofh.api in its dev jar, 7.2.x does not:
+		// the RF interfaces come from CoFH Core at runtime, so a compile-only copy is kept.
+		libJars('CoFHAPI-*.jar')
 )
 
 def eventHelper = libJars('EventHelper-*-dev.jar')
