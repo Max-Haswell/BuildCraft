@@ -103,9 +103,6 @@ jobs:
           PROBLEMS = []
           EH_PACKAGE = b'com/gamerforea/eventhelper'
 
-          def classes(z):
-              return [n for n in z.namelist() if n.endswith('.class')]
-
           jars = sorted(glob.glob('build/dist/*.jar'))
           if len(jars) != 4:
               PROBLEMS.append('expected 4 jars, found %d: %s' % (len(jars), jars))
@@ -117,47 +114,41 @@ jobs:
                   names = set(z.namelist())
                   print('== %s (%d entries)' % (jar, len(names)))
 
-                  required = ['com/gamerforea/buildcraft/Protection.class',
-                              'com/gamerforea/buildcraft/EventConfig.class',
-                              'com/gamerforea/buildcraft/ItemBlockList.class',
-                              'com/gamerforea/buildcraft/ModUtils.class',
-                              'mcmod.info']
+                  required = ['mcmod.info']
                   if compat:
                       required += ['buildcraft/compat/nei/NEIIntegrationBC.class',
-                                   'buildcraft/compat/CompatModuleManager.class']
+                                   'buildcraft/compat/CompatModuleNEI.class']
                   else:
-                      required += ['buildcraft/BuildCraftCore.class',
+                      required += ['com/gamerforea/buildcraft/Protection.class',
+                                   'com/gamerforea/buildcraft/EventConfig.class',
+                                   'com/gamerforea/buildcraft/ItemBlockList.class',
+                                   'com/gamerforea/buildcraft/ModUtils.class',
+                                   'buildcraft/BuildCraftCore.class',
                                    'buildcraft/factory/TilePump.class',
-                                   'buildcraft/robotics/ai/AIRobotBreak.class']
+                                   'buildcraft/robotics/ai/AIRobotBreak.class',
+                                   'buildcraft/core/lib/utils/NetworkUtils.class']
                   for name in required:
                       if name not in names:
                           PROBLEMS.append('%s: missing %s' % (jar, name))
 
-                  if not compat and not any(n.startswith('assets/') for n in names):
+                  if not any(n.startswith('assets/') for n in names):
                       PROBLEMS.append('%s: assets are gone' % jar)
 
-                  eh_classes = [n for n in names if 'EventHelperProtection' in n]
-                  if server:
-                      if 'com/gamerforea/buildcraft/EventHelperProtection.class' not in names:
+                  if not compat:
+                      has_eh = 'com/gamerforea/buildcraft/EventHelperProtection.class' in names
+                      if server and not has_eh:
                           PROBLEMS.append('%s: server jar without EventHelperProtection' % jar)
-                  else:
-                      if eh_classes:
-                          PROBLEMS.append('%s: client jar ships %s' % (jar, eh_classes))
-                      for name in classes(z):
-                          if not any(marker in name for marker in ('Bootstrap', 'Protection')):
-                              continue
-                          data = z.read(name)
-                          if EH_PACKAGE in data:
-                              PROBLEMS.append('%s: %s references EventHelper' % (jar, name))
+                      if not server and has_eh:
+                          PROBLEMS.append('%s: client jar ships EventHelperProtection' % jar)
 
-                  if not server:
-                      for name in classes(z):
-                          if EH_PACKAGE in z.read(name):
-                              PROBLEMS.append('%s: %s references EventHelper' % (jar, name))
-                              break
+                  # Only the BuildCraft server jar may talk to EventHelper at all.
+                  eh_allowed = server and not compat
+                  for name in [n for n in names if n.endswith('.class')]:
+                      if EH_PACKAGE in z.read(name) and not eh_allowed:
+                          PROBLEMS.append('%s: %s references EventHelper' % (jar, name))
 
           if PROBLEMS:
-              for problem in PROBLEMS:
+              for problem in PROBLEMS[:40]:
                   print('::error::' + problem)
               sys.exit(1)
           print('All four jars contain the expected classes for their flavor.')
