@@ -34,15 +34,7 @@ INSTALL = """### Установка
 3. На **сервер** поместите {jar_bc_server} в папку `mods` вместо клиентского jar{compat_server}.
 4. Установите на сервер [EventHelper](https://github.com/Max-Haswell/EventHelper/releases)
    версии {eventhelper}. Клиентская сборка EventHelper не требует.
-5. Удалите предыдущие версии BuildCraft (и buildcraft-compat) на клиенте и сервере, если они есть.
-
-Сборки не взаимозаменяемы: серверный jar на клиенте и клиентский на сервере намеренно
-останавливают загрузку с понятным сообщением. Настройки — `config/Events/BuildCraft.cfg`,
-ключи из старой секции `general` переносятся автоматически."""
-
-FOOTER = """Подробности: [`README.md`]({repo}/blob/{branch}/README.md) (конфиг, ограничения).
-Полный список изменений по версиям: [`CHANGELOG.md`]({repo}/blob/{branch}/CHANGELOG.md)."""
-
+5. Удалите предыдущие версии BuildCraft (и buildcraft-compat) на клиенте и сервере, если они есть."""
 
 def read(path):
     with open(path, encoding='utf-8') as handle:
@@ -153,7 +145,6 @@ def render(version, repo, branch, release=None):
         compat_client=' (и `' + jar_compat + 'client.jar`, если нужен модуль для NEI)',
         compat_server=' (и `' + jar_compat + 'server.jar`)',
     ))
-    parts.append(FOOTER.format(repo=repo, branch=branch))
     return '\n\n'.join(parts) + '\n'
 
 
