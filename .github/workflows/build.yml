@@ -127,7 +127,8 @@ jobs:
 
                   # The released jar must be the whole mod: a base jar that lost its classes
                   # (or an old 7.1.x base, which still ships cofh.api) would be silent damage.
-                  if len(classes) < 800:
+                  # buildcraft-compat is small by nature, only the BuildCraft jar carries the mod
+                  if not compat and len(classes) < 800:
                       PROBLEMS.append('%s: only %d classes, the base jar looks wrong' % (jar, len(classes)))
                   if any(n.startswith('cofh/') for n in names):
                       PROBLEMS.append('%s: contains cofh.api, that is the 7.1.x base jar' % jar)
