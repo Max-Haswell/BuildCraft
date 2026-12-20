@@ -188,6 +188,16 @@ jobs:
                   # runs SRG names (func_77630_h): an unreobfuscated jar crashes on the first
                   # Minecraft call of a patched class (that is exactly how v4 failed).
                   if not compat:
+                      # Gate trigger icons: the real ones live in buildcraftcore, the copies in
+                      # the buildcraft domain are the legacy shim for old addons.
+                      for texture in ('assets/buildcraftcore/textures/items/triggers/trigger_machine_active.png',
+                                      'assets/buildcraftcore/textures/items/triggers/trigger_machine_inactive.png',
+                                      'assets/buildcraft/textures/items/triggers/trigger_machine_active.png',
+                                      'assets/buildcraft/textures/items/triggers/trigger_machine_inactive.png'):
+                          if texture not in names:
+                              PROBLEMS.append('%s: missing %s' % (jar, texture))
+
+                  if not compat:
                       data = z.read('buildcraft/core/ItemWrench.class')
                       if b'setFull3D' in data:
                           PROBLEMS.append('%s: not reobfuscated, MCP name setFull3D is present' % jar)

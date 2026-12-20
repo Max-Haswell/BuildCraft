@@ -173,6 +173,19 @@ def mergedJar = { String taskName, String archiveName, String baseArtifact, Obje
 			exclude 'META-INF/MANIFEST.MF'
 			exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
 		}
+
+		if (baseArtifact == 'BuildCraft') {
+			// Legacy asset shim. Since the 7.x module split the gate triggers live in the
+			// "buildcraftcore" domain, but some addons in the pack still request the old
+			// 6.x/7.0 path "buildcraft:triggers/trigger_machine_{active,inactive}". Without
+			// these copies the client prints "domain buildcraft is missing 2 textures" and
+			// shows empty icons. The files are the same PNGs, only the domain differs.
+			from({ zipTree(libBaseJar(baseArtifact).singleFile) }) {
+				include 'assets/buildcraftcore/textures/items/triggers/trigger_machine_*.png'
+				eachFile { file -> file.path = file.path.replace('assets/buildcraftcore/', 'assets/buildcraft/') }
+				includeEmptyDirs = false
+			}
+		}
 	}
 }
 
