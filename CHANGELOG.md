@@ -27,3 +27,7 @@
 | 13 | Удалён рецепт карьера (`BuildCraft\|Builders:machineBlock`), блок при этом работает | `48b290f` |
 | 14 | Убраны автоматические nightly pre-release — версии публикуются только релизом | `855523c` |
 | 15 | Вместо 18-строчного предупреждения BuildCraft про Cauldron — одна строка с названием реального ядра (Cauldron, Thermos, Magma, HaswellCore, …); старое поведение включается `other.cauldronBanner = true` | `1054266` |
+| 16 | EventHelper обновлён до последнего релиза форка `Max-Haswell/EventHelper` (1.13.12); API совместим, `EventHelperProtection` не менялся | `ebaaa48` |
+| 17 | NotEnoughItems и CodeChickenCore берутся из репозитория GTNH и обновляются до последних версий (2.9.35-GTNH и 1.5.3) | `ebaaa48` |
+| 18 | `CodeChickenLib` убран из `lib/` и из classpath — в GTNH он входит в состав CodeChickenCore | `ebaaa48` |
+| 19 | Перед каждой сборкой `tools/fetch_dependencies.py` проверяет обновления зависимостей, скачивает их и пишет `lib/versions.lock`; таблица версий попадает в текст релиза. BuildCraft и buildcraft-compat остаются закреплёнными: это база для слияния 48 патченных классов | `ebaaa48` |
