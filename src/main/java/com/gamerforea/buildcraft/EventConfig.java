@@ -55,6 +55,9 @@ public final class EventConfig
 	/** Maximum size (in bytes) of an NBT payload accepted from a client. */
 	public static int maxPacketNbtSize = 262144;
 
+	/** Stock BuildCraft's "Cauldron detected" banner. Off by default: see ModUtils#logServer. */
+	public static boolean cauldronBanner;
+
 	public static boolean pumpFullQueueCheck;
 
 	/** Deny world modifications of machines that have no known owner (fail closed). */
@@ -115,6 +118,10 @@ public final class EventConfig
 			maxPacketNbtSize = readInt(cfg, CATEGORY_OTHER, "maxPacketNbtSize",
 					"Максимальный размер NBT (в байтах), принимаемого от клиента (защита от исчерпания памяти)",
 					maxPacketNbtSize, 1024, 16777216, null);
+
+			cauldronBanner = readBoolean(cfg, CATEGORY_OTHER, "cauldronBanner",
+					"Показывать предупреждение BuildCraft о работе на гибридном (Bukkit/Spigot) сервере. false - только одна строка с названием ядра",
+					cauldronBanner, null);
 
 			protectionDenyUnattributed = readBoolean(cfg, CATEGORY_OTHER_PROTECTION, "denyUnattributedAction",
 					"Запрещать машинам без известного владельца изменять мир (fail-closed). false - такие машины работают от имени BuildCraft",

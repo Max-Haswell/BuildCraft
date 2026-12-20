@@ -59,6 +59,7 @@ import buildcraft.core.tablet.TabletProgramMenuFactory;
 import buildcraft.core.tablet.manager.TabletManagerClient;
 import buildcraft.core.tablet.manager.TabletManagerServer;
 import com.gamerforea.buildcraft.Bootstrap;
+import com.gamerforea.buildcraft.ModUtils;
 import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -492,30 +493,16 @@ public class BuildCraftCore extends BuildCraftMod
 		else
 			BuildingSlotMapIterator.MAX_PER_ITEM = builderMaxPerItemFactor;
 
+		// TODO gamerforEA code start
+		// Stock BuildCraft prints an 18 line "Cauldron has been detected, we do not support
+		// you" banner here. Utils.CAULDRON_DETECTED only means "org.spigotmc.SpigotConfig is
+		// on the classpath", so it fires on every hybrid core (Cauldron, Thermos, Magma,
+		// HaswellCore, ...). This build targets exactly those servers, so the banner is
+		// replaced by a single line with the actual server name; the full banner can be
+		// restored with other.cauldronBanner = true.
 		if (Utils.CAULDRON_DETECTED)
-		{
-			BCLog.logger.warn("############################################");
-			BCLog.logger.warn("#                                          #");
-			BCLog.logger.warn("#  Cauldron has been detected! Please keep #");
-			BCLog.logger.warn("#  in mind that BuildCraft may NOT provide #");
-			BCLog.logger.warn("# support to Cauldron users, as the mod is #");
-			BCLog.logger.warn("# primarily tested without Bukkit/Spigot's #");
-			BCLog.logger.warn("#    changes to the Minecraft internals.   #");
-			BCLog.logger.warn("#                                          #");
-			BCLog.logger.warn("#  Any lag caused by BuildCraft on top of  #");
-			BCLog.logger.warn("#  Cauldron likely arises from workarounds #");
-			BCLog.logger.warn("#  which we apply to make sure BuildCraft  #");
-			BCLog.logger.warn("#  works properly with Cauldron installed. #");
-			BCLog.logger.warn("#                                          #");
-			BCLog.logger.warn("#     Thanks for your attention! ~ BC devs #");
-			BCLog.logger.warn("#                                          #");
-			BCLog.logger.warn("############################################");
-
-			// To people reading that code and thinking we're lying:
-			// Cauldron does not invalidate tile entities properly, causing
-			// issues with our tile entity cache. That is the bug and that
-			// is also the reason for the extra lag caused when using Cauldron.
-		}
+			ModUtils.logServer();
+		// TODO gamerforEA code end
 	}
 
 	@Mod.EventHandler

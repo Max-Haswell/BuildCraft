@@ -35,6 +35,68 @@ public final class ModUtils
 	{
 	}
 
+	/**
+	 * Reports the environment BuildCraft runs in instead of the stock 18-line "Cauldron has
+	 * been detected, we do not support you" banner.
+	 * <p>
+	 * That banner is printed whenever {@code org.spigotmc.SpigotConfig} is on the classpath,
+	 * i.e. on every Cauldron/Thermos/Magma/… fork — including custom cores such as
+	 * HaswellCore. For this build the text is doubly wrong: it targets exactly those
+	 * servers, and it blames "Cauldron" even when the core is a different fork. So by default
+	 * only one line with the real server name is printed; the old banner can be brought back
+	 * with {@code other.cauldronBanner = true}.
+	 */
+	public static void logServer()
+	{
+		if (EventConfig.cauldronBanner)
+		{
+			Protection.LOGGER.warn("############################################");
+			Protection.LOGGER.warn("#  Hybrid server detected (Cauldron-like). #");
+			Protection.LOGGER.warn("#  BuildCraft-FakePlayers is built for such  #");
+			Protection.LOGGER.warn("#  servers; region protection goes through #");
+			Protection.LOGGER.warn("#  EventHelper. See README if anything is  #");
+			Protection.LOGGER.warn("#  not working as described.               #");
+			Protection.LOGGER.warn("############################################");
+			return;
+		}
+
+		String brand = serverBrand();
+		Protection.LOGGER.info("[FakePlayers] Hybrid server detected{} — {}",
+				brand == null ? "" : ": " + brand,
+				Protection.enabled() ? "region protection through EventHelper is active"
+						: "client flavor installed, region protection is disabled");
+	}
+
+	/**
+	 * Asks Bukkit for the server name without linking against it: the common code must stay
+	 * loadable on a plain client, so everything goes through reflection.
+	 *
+	 * @return e.g. {@code "HaswellCore git-HaswellCore-1.7.10-…"}, or {@code null} outside
+	 *         of a hybrid server
+	 */
+	@Nullable
+	public static String serverBrand()
+	{
+		try
+		{
+			Class<?> bukkit = Class.forName("org.bukkit.Bukkit");
+			Object server = bukkit.getMethod("getServer").invoke(null);
+			if (server == null)
+				return null;
+
+			String name = String.valueOf(server.getClass().getMethod("getName").invoke(server));
+			String version = String.valueOf(server.getClass().getMethod("getVersion").invoke(server));
+			if ("null".equals(name))
+				return null;
+
+			return version == null || "null".equals(version) || version.equals(name) ? name : name + " " + version;
+		}
+		catch (Throwable ignored)
+		{
+			return null;
+		}
+	}
+
 	@Nullable
 	public static EntityPlayer getModFake(World world)
 	{
