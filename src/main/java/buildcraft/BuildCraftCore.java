@@ -120,6 +120,14 @@ public class BuildCraftCore extends BuildCraftMod
 	public static boolean hideFluidNumbers = false;
 	public static boolean canEnginesExplode = false;
 	public static boolean useServerDataOnClient = true;
+	// TODO gamerforEA code start
+	// Flags the rest of the 7.2.x code base reads directly; our copy of the class has to
+	// declare them or the stock classes would fail with NoSuchFieldError.
+	public static boolean experimentalContent = false;
+	public static boolean alphaPassBugPresent = true;
+	public static int maxPaintedBlocks = -1;
+	public static boolean GTNH = false;
+	// TODO gamerforEA code end
 	public static int itemLifespan = 1200;
 	public static int updateFactor = 10;
 	public static int builderMaxPerItemFactor = 1024;
@@ -324,6 +332,13 @@ public class BuildCraftCore extends BuildCraftMod
 
 		OreDictionary.registerOre("chestWood", Blocks.chest);
 		OreDictionary.registerOre("craftingTableWood", Blocks.crafting_table);
+
+		// TODO gamerforEA code start
+		GTNH = Loader.isModLoaded("dreamcraft");
+
+		if (Loader.isModLoaded("foamfix"))
+			alphaPassBugPresent = false;
+		// TODO gamerforEA code end
 	}
 
 	@Mod.EventHandler
