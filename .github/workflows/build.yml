@@ -115,15 +115,13 @@ jobs:
           if detail_uniq:
               blocks.append('GRADLE:\n' + '\n'.join(detail_uniq[:60]))
 
-          # The stack trace of the real cause (Gradle hides it behind "Exception is:")
-          stack = []
-          for index, line in enumerate(lines):
-              if 'Exception is:' in line:
-                  stack.extend(l.strip() for l in lines[index + 1:index + 45] if l.strip())
-                  break
-          caused = [l.strip() for l in lines if l.strip().startswith('Caused by:')]
-          if stack or caused:
-              blocks.append('STACK:\n' + '\n'.join(stack + caused)[:20000])
+          # Only the frames that identify the real cause, annotated messages are truncated
+          interesting = re.compile(r'Caused by:|NullPointerException|NoSuchMethod|NoClassDefFound|'
+                                   r'at com\.gtnewhorizons|at Build_|at Settings_|'
+                                   r'at org\.gradle\.api\.internal\.tasks|Suppressed:')
+          cause = [l.strip() for l in lines if interesting.search(l)]
+          if cause:
+              blocks.append('CAUSE:\n' + '\n'.join(cause[:40]))
           if uniq:
               blocks.append('JAVAC (%d):\n' % len(uniq) + '\n'.join(uniq[:40]))
           blocks.append('TAIL:\n' + '\n'.join(lines[-60:]))
