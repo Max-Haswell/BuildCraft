@@ -198,6 +198,12 @@ public class BuildCraftCore extends BuildCraftMod
 	@Mod.EventHandler
 	public void loadConfiguration(FMLPreInitializationEvent evt)
 	{
+		// TODO gamerforEA code start
+		// Installs the protection implementation and loads our own config before anything
+		// below reads EventConfig / calls into Protection.
+		Bootstrap.init();
+		// TODO gamerforEA code end
+
 		BCLog.logger.info("Starting BuildCraft " + Version.getVersion());
 		BCLog.logger.info("Copyright (c) the BuildCraft team, 2011-2017");
 		BCLog.logger.info("http://www.mod-buildcraft.com");
@@ -317,10 +323,6 @@ public class BuildCraftCore extends BuildCraftMod
 
 		OreDictionary.registerOre("chestWood", Blocks.chest);
 		OreDictionary.registerOre("craftingTableWood", Blocks.crafting_table);
-
-		// TODO gamerforEA code start
-		Bootstrap.init();
-		// TODO gamerforEA code end
 	}
 
 	@Mod.EventHandler
