@@ -83,8 +83,12 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as handle:
               handle.write('## Порт на upstream\n\n' + summary + '\n\n')
 
+          # workflow commands are single line: newlines have to be escaped
+          def esc(text):
+              return text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+
           annotation = '{} errors in {} files'.format(
               total.group(1) if total else len(errors), len(files))
-          print('::warning title=Порт на upstream::{}{}'.format(
-              annotation, ('\n\n' + '\n'.join(errors[:60])) if errors else ''))
+          print('::warning title=Порт на upstream::' + esc(
+              annotation + ('\n\n' + '\n'.join(errors[:60])) if errors else annotation))
           PY
