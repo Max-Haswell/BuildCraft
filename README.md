@@ -1,9 +1,12 @@
 # BuildCraft-FakePlayers
 
-**Готовые jar'ы:** [релиз `v7.1.23-2`](https://github.com/Max-Haswell/BuildCraft/releases/tag/v7.1.23-2)
-(`-client` / `-server` для BuildCraft и buildcraft-compat, плюс `SHA256SUMS`).
+**Готовые jar'ы:** [последний релиз](https://github.com/Max-Haswell/BuildCraft/releases/latest)
+(`-client` / `-server` для BuildCraft и buildcraft-compat).
 
-Патч-форк **BuildCraft 7.1.23** (Minecraft 1.7.10) для гибридных Bukkit+Forge серверов
+Имя файла состоит из двух версий: `BuildCraft-v7.2.2-GTNH-v3-client.jar` — `v7.2.2` это
+релиз GTNH, на котором собрано, `v3` это номер наших правок (тег релиза).
+
+Патч-форк **BuildCraft 7.2.2** (Minecraft 1.7.10) для гибридных Bukkit+Forge серверов
 (Cauldron / Thermos / Magma): машины BuildCraft начинают действовать от лица
 игрока-владельца и стреляют настоящими Bukkit-событиями, поэтому региональная защита
 (WorldGuard, GriefPrevention) на них распространяется.
@@ -17,10 +20,10 @@
 
 | Jar | Куда | EventHelper | Bukkit-события / защита регионов |
 |---|---|---|---|
-| `BuildCraft-FakePlayers-<ver>-server.jar` | гибридный сервер | **обязателен** | да |
-| `BuildCraft-FakePlayers-<ver>-client.jar` | клиент, одиночная игра | **не нужен** | нет (все остальные фиксы работают) |
-| `BuildCraft-Compat-FakePlayers-<ver>-server.jar` | гибридный сервер | через BuildCraft | да |
-| `BuildCraft-Compat-FakePlayers-<ver>-client.jar` | клиент | не нужен | нет |
+| `BuildCraft-v<GTNH>-GTNH-v<N>-server.jar` | гибридный сервер | **обязателен** | да |
+| `BuildCraft-v<GTNH>-GTNH-v<N>-client.jar` | клиент, одиночная игра | **не нужен** | нет (все остальные фиксы работают) |
+| `BuildCraft.Compat-v<compat>-GTNH-v<N>-server.jar` | гибридный сервер | через BuildCraft | да |
+| `BuildCraft.Compat-v<compat>-GTNH-v<N>-client.jar` | клиент | не нужен | нет |
 
 Разница между версиями:
 
@@ -50,11 +53,11 @@
 2. Сервер (гибрид Cauldron/Thermos/Magma):
    * `mods/EventHelper-v1.13.12.jar` — обязателен (последний релиз форка
      `Max-Haswell/EventHelper`);
-   * `mods/BuildCraft-FakePlayers-7.2.2-X-server.jar`;
-   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.2.2-X-server.jar`.
+   * `mods/BuildCraft-v7.2.2-GTNH-v<номер>-server.jar`;
+   * при необходимости `mods/BuildCraft.Compat-v7.2.0-GTNH-v<номер>-server.jar`.
 3. Клиент:
-   * `mods/BuildCraft-FakePlayers-7.2.2-X-client.jar`;
-   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.2.2-X-client.jar`;
+   * `mods/BuildCraft-v7.2.2-GTNH-v<номер>-client.jar`;
+   * при необходимости `mods/BuildCraft.Compat-v7.2.0-GTNH-v<номер>-client.jar`;
    * EventHelper клиенту не нужен.
 4. В плагине защиты добавить «модового игрока» BuildCraft в доверенные, если на сервере
    остались машины без владельца (см. `denyUnattributedAction` ниже).

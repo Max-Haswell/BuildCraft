@@ -132,13 +132,25 @@ tasks.register('compileCompat', JavaCompile) {
 	targetCompatibility = '1.8'
 }
 
+// Release jars are named after the GTNH base version and the release number, not after the
+// patch version: BuildCraft-v7.2.2-GTNH-v3-client.jar (v7.2.2 = GTNH release, v3 = ours).
+def releaseSuffix = project.findProperty('releaseNumber') ? "-v${project.findProperty('releaseNumber')}" : ''
+
+def baseVersionOf = { String baseArtifact ->
+	// lib/BuildCraft-7.2.2.jar or lib/BuildCraftCompat-7.2.0.jar
+	def name = libBaseJar(baseArtifact).singleFile.name
+	name.substring(name.indexOf('-') + 1, name.length() - '.jar'.length())
+}
+
 def mergedJar = { String taskName, String archiveName, String baseArtifact, Object classesTask, String flavor ->
 	tasks.register(taskName, Jar) {
 		group = 'build'
 		dependsOn classesTask
 
-		archiveBaseName = archiveName
-		archiveVersion = project.version
+		archiveBaseName = project.provider {
+			"${archiveName}-v${baseVersionOf(baseArtifact)}-GTNH${releaseSuffix}"
+		}
+		archiveVersion = null
 		archiveClassifier = flavor
 		destinationDirectory = layout.buildDirectory.dir('dist')
 		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
@@ -163,9 +175,9 @@ def mergedJar = { String taskName, String archiveName, String baseArtifact, Obje
 def releaseJars = []
 
 ['server', 'client'].each { flavor ->
-	releaseJars << mergedJar("buildCraftJar${flavor.capitalize()}", 'BuildCraft-FakePlayers',
+	releaseJars << mergedJar("buildCraftJar${flavor.capitalize()}", 'BuildCraft',
 			'BuildCraft', compileFlavor(flavor), flavor)
-	releaseJars << mergedJar("compatJar${flavor.capitalize()}", 'BuildCraft-Compat-FakePlayers',
+	releaseJars << mergedJar("compatJar${flavor.capitalize()}", 'BuildCraft.Compat',
 			'BuildCraftCompat', tasks.named('compileCompat'), flavor)
 }
 

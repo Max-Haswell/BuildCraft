@@ -9,6 +9,12 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      release:
+        description: 'Release number used in the jar names (v3), empty for a plain build'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: build-${{ github.ref }}
@@ -53,9 +59,15 @@ jobs:
       - name: Build all four release jars
         id: gradle
         continue-on-error: true
+        env:
+          RELEASE_NUMBER: ${{ inputs.release }}
         run: |
           set +e
-          ./gradlew --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee -a gradle-build.log
+          gradle_args=(--no-daemon --stacktrace --console=plain)
+          if [ -n "${RELEASE_NUMBER:-}" ]; then
+            gradle_args+=("-PreleaseNumber=${RELEASE_NUMBER}")
+          fi
+          ./gradlew "${gradle_args[@]}" assembleAll printVersion 2>&1 | tee -a gradle-build.log
           status=${PIPESTATUS[0]}
           echo "status=${status}" >> "$GITHUB_OUTPUT"
           exit 0
@@ -102,8 +114,7 @@ jobs:
           mkdir -p dist
           cp build/dist/*.jar dist/
           cp lib/versions.lock dist/versions.lock
-          cd dist && sha256sum *.jar > SHA256SUMS
-          ls -l
+          ls -l dist
 
       - name: Verify flavor contents
         run: |

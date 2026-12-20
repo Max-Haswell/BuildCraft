@@ -2,16 +2,18 @@
 """
 Renders the GitHub release body for BuildCraft-FakePlayers.
 
-The structure follows the other mods of the fork (see CHANGELOG.md):
+The structure follows the other mods of the fork:
 
-    <intro>
-    ### Файлы релиза      - table with the four jars
+    <intro>               - what the mod is, plus the two version numbers
     ### Внесённые изменения - table taken from CHANGELOG.md for this version
-    ### Установка          - numbered steps
-    ### Проверка загрузки   - short list of what to look for in the log
+    ### Установка          - numbered steps with the exact jar names
+
+Jar names carry the GTNH base version and the release number, so the renderer needs both:
+
+    BuildCraft-v7.2.2-GTNH-v3-client.jar   (base, ours, flavor)
 
 Usage:
-    python3 tools/render_release_notes.py --version 7.2.2-1 --output notes.md
+    python3 tools/render_release_notes.py --version 7.2.2-1 --release 3 --output notes.md
 """
 import argparse
 import json
@@ -23,54 +25,29 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HASH_RE = re.compile(r'`([0-9a-f]{7,40})`')
 
-INTRO = """**BuildCraft-FakePlayers** — патч-форк BuildCraft {buildcraft} (Minecraft 1.7.10, Forge 10.13.4.1614)
+INTRO = """**BuildCraft FakePlayers** — патч-форк BuildCraft {buildcraft} (GTNH, Minecraft 1.7.10, Forge 10.13.4.1614)
 для гибридных серверов Cauldron / Thermos / Magma: машины действуют от лица игрока-владельца
 и стреляют настоящими Bukkit-событиями, поэтому региональная защита (WorldGuard,
 GriefPrevention) на них распространяется. Плюс набор анти-дюп / анти-краш исправлений.
 
 {version_line}"""
 
-FILES = """### Файлы релиза
-
-| Файл | Куда ставить | EventHelper | Защита регионов |
-|---|---|---|---|
-| `BuildCraft-FakePlayers-{version}-server.jar` | гибридный сервер | **нужен** | да |
-| `BuildCraft-FakePlayers-{version}-client.jar` | клиент, одиночная игра | не нужен | нет (остальные исправления работают) |
-| `BuildCraft-Compat-FakePlayers-{version}-server.jar` | гибридный сервер | через BuildCraft | да |
-| `BuildCraft-Compat-FakePlayers-{version}-client.jar` | клиент | не нужен | нет |
-
-Каждый jar — **полная замена** соответствующего стокового jar (внутри ассеты, `mcmod.info`
-и все остальные классы), ставить поверх ничего не нужно."""
-
 INSTALL = """### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
-   База BuildCraft {buildcraft} требует установленный мод **CoFH Core** (`cofh.api`):
+   Базе BuildCraft {buildcraft} нужен установленный мод **CoFH Core** (`cofh.api`):
    в 7.1.x эти классы лежали внутри BuildCraft, в 7.2.x их даёт отдельный мод.
-2. Удалите из `mods/` стоковые `buildcraft-{buildcraft}.jar` и `buildcraft-compat-{compat}.jar`, если они стоят.
-3. На **сервер** положите в `mods/`: `EventHelper-v{eventhelper}.jar`,
-   `BuildCraft-FakePlayers-{version}-server.jar`, при необходимости
-   `BuildCraft-Compat-FakePlayers-{version}-server.jar`.
-4. На **клиент** положите в `mods/`: `BuildCraft-FakePlayers-{version}-client.jar`,
-   при необходимости `BuildCraft-Compat-FakePlayers-{version}-client.jar`.
-   EventHelper клиентской сборке не нужен.
-5. Не смешивайте сборки: серверный jar на клиенте и клиентский на сервере намеренно
-   останавливают загрузку с понятным сообщением.
-6. Настройки — `config/Events/BuildCraft.cfg`; ключи из старой секции `general`
-   переносятся автоматически при первом запуске.
+2. На **клиент** поместите {jar_bc_client} в папку `mods`{compat_client}.
+3. На **сервер** поместите {jar_bc_server} в папку `mods` вместо клиентского jar{compat_server}.
+4. Установите на сервер [EventHelper](https://github.com/Max-Haswell/EventHelper/releases)
+   версии {eventhelper}. Клиентская сборка EventHelper не требует.
+5. Удалите предыдущие версии BuildCraft (и buildcraft-compat) на клиенте и сервере, если они есть.
 
-### Проверка после запуска
+Сборки не взаимозаменяемы: серверный jar на клиенте и клиентский на сервере намеренно
+останавливают загрузку с понятным сообщением. Настройки — `config/Events/BuildCraft.cfg`,
+ключи из старой секции `general` переносятся автоматически."""
 
-* в логе сервера есть строка `BuildCraft server flavor enabled: region protection through EventHelper`;
-* в логе клиента нет упоминаний EventHelper;
-* `NetworkUtils` не пишет предупреждений о превышении `other.maxPacketNbtSize`."""
-
-FOOTER = """### Контрольные суммы
-
-Файл `SHA256SUMS` приложен к релизу — проверка: `sha256sum -c SHA256SUMS`.
-
-Подробности: [`README.md`]({repo}/blob/{branch}/README.md) (конфиг, ограничения) и
-[`ANALYSIS.md`]({repo}/blob/{branch}/ANALYSIS.md) (исходный аудит).
+FOOTER = """Подробности: [`README.md`]({repo}/blob/{branch}/README.md) (конфиг, ограничения).
 Полный список изменений по версиям: [`CHANGELOG.md`]({repo}/blob/{branch}/CHANGELOG.md)."""
 
 
@@ -127,44 +104,6 @@ def link_commits(cell, repo):
     return HASH_RE.sub(replace, cell)
 
 
-DEPENDENCY_LABELS = {
-    'buildcraft': 'BuildCraft (база для слияния)',
-    'buildcraft-compat': 'buildcraft-compat (база для слияния)',
-    'notenoughitems': 'NotEnoughItems',
-    'codechickencore': 'CodeChickenCore',
-    'eventhelper': 'EventHelper',
-}
-
-
-def dependency_table():
-    """Renders lib/versions.lock (written by tools/fetch_dependencies.py) as a table."""
-    for candidate in ('lib/versions.lock', 'dist/versions.lock', 'versions.lock'):
-        path = os.path.join(ROOT, candidate)
-        if os.path.isfile(path):
-            break
-    else:
-        return ''
-
-    try:
-        with open(path, encoding='utf-8') as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        return ''
-
-    rows = ['| Компонент | Версия |', '|---|---|']
-    for key in ('buildcraft', 'buildcraft-compat', 'notenoughitems', 'codechickencore', 'eventhelper'):
-        entry = data.get(key)
-        if not entry:
-            continue
-        version = entry.get('version', '?')
-        if entry.get('newest') and entry['newest'] != version:
-            version += ' (в upstream уже {})'.format(entry['newest'])
-        rows.append('| {} | `{}` |'.format(DEPENDENCY_LABELS.get(key, key), version))
-    if len(rows) == 2:
-        return ''
-    return '### Версии зависимостей\n\n' + '\n'.join(rows)
-
-
 def locked_versions():
     """Versions that were actually used, from lib/versions.lock written by the fetcher."""
     defaults = {
@@ -195,19 +134,20 @@ def render(version, repo, branch, release=None):
     summary, rows = changelog_section(version)
 
     versions = locked_versions()
-    # Releases are numbered separately from the mod version: the fork counts them as
-    # "BuildCraft - v1", "BuildCraft - v2", ... while the jars keep the mod version.
-    version_line = 'Версия: **{}** · BuildCraft {} · buildcraft-compat {}'.format(
-        version, versions['buildcraft'], versions['compat'])
-    if release:
-        version_line = 'Релиз: **v{}** · {}'.format(release, version_line)
+    suffix = '-v{}'.format(release) if release else ''
+    jar_bc = 'BuildCraft-v{}-GTNH{}-'.format(versions['buildcraft'], suffix)
+    jar_compat = 'BuildCraft.Compat-v{}-GTNH{}-'.format(versions['compat'], suffix)
+
+    # Two numbers side by side: "v7.2.2" is the GTNH release we are based on, "v3" is ours.
+    version_line = 'Релиз: **v{}** · база GTNH: BuildCraft v{} · наш патч: {}'.format(
+        release, versions['buildcraft'], version) if release else \
+        'Версия: **{}** · BuildCraft {} · buildcraft-compat {}'.format(
+            version, versions['buildcraft'], versions['compat'])
 
     parts = [INTRO.format(version_line=version_line, buildcraft=versions['buildcraft'],
                           compat=versions['compat'])]
     if summary:
         parts.append('> ' + summary)
-
-    parts.append(FILES.format(version=version))
 
     changes = ['### Внесённые изменения', '']
     if rows:
@@ -222,12 +162,14 @@ def render(version, repo, branch, release=None):
         changes.append('В `CHANGELOG.md` нет секции для версии `{}`.'.format(version))
     parts.append('\n'.join(changes))
 
-    dependencies = dependency_table()
-    if dependencies:
-        parts.append(dependencies)
-
-    parts.append(INSTALL.format(version=version, buildcraft=versions['buildcraft'],
-                                 compat=versions['compat'], eventhelper=versions['eventhelper']))
+    parts.append(INSTALL.format(
+        buildcraft=versions['buildcraft'],
+        eventhelper=versions['eventhelper'],
+        jar_bc_client='`' + jar_bc + 'client.jar`',
+        jar_bc_server='`' + jar_bc + 'server.jar`',
+        compat_client=' (и `' + jar_compat + 'client.jar`, если нужен модуль для NEI)',
+        compat_server=' (и `' + jar_compat + 'server.jar`)',
+    ))
     parts.append(FOOTER.format(repo=repo, branch=branch))
     return '\n\n'.join(parts) + '\n'
 

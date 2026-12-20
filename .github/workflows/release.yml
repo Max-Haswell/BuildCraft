@@ -3,11 +3,15 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 7.1.23-2). Used as release name when no tag is pushed.'
+        description: 'Mod version used for the jars and CHANGELOG (e.g. 7.2.2-1). Default: gradle.properties'
+        required: false
+        type: string
+      release:
+        description: 'Release number (3 -> tag v3). Default: the next free number'
         required: false
         type: string
 
@@ -15,16 +19,71 @@ permissions:
   contents: write
 
 jobs:
+  # Two independent numbers:
+  #   * the mod version (7.2.2-1) picks the CHANGELOG section and the notes header;
+  #   * the release number is a running counter: tag "vN", title "BuildCraft - vN",
+  #     and it is part of the jar names (BuildCraft-v7.2.2-GTNH-vN-client.jar).
+  prepare:
+    name: Resolve versions
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      number: ${{ steps.resolve.outputs.number }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      title: ${{ steps.resolve.outputs.title }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version and release number
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            version="${INPUT_VERSION}"
+          else
+            version="$(grep -E '^modVersion=' gradle.properties | cut -d= -f2)"
+          fi
+
+          if [ -n "${INPUT_RELEASE:-}" ]; then
+            number="${INPUT_RELEASE#v}"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]] && [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+$ ]]; then
+            number="${GITHUB_REF_NAME#v}"
+          else
+            last="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+              -q '[.[].tag_name] | map(select(test("^v[0-9]+$"))) | map(ltrimstr("v") | tonumber) | max // 0')"
+            number=$(( last + 1 ))
+          fi
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${number}" >> "$GITHUB_OUTPUT"
+          echo "title=BuildCraft - v${number}" >> "$GITHUB_OUTPUT"
+          echo "mod version ${version}, release v${number}"
+
   build:
     name: Build jars
+    needs: prepare
     uses: ./.github/workflows/build.yml
+    with:
+      release: ${{ needs.prepare.outputs.number }}
 
   publish:
     name: Publish release
-    needs: build
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      TITLE: ${{ needs.prepare.outputs.title }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NUMBER: ${{ needs.prepare.outputs.number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,65 +94,32 @@ jobs:
           name: fakeplayers-jars
           path: dist
 
-      # Two independent numbers:
-      #   * the mod version (7.2.2-1) names the jars and the CHANGELOG section;
-      #   * the release number is a running counter, releases are titled "BuildCraft - vN"
-      #     and tagged "vN" (v1, v2, v3, ... for the whole history of this fork).
-      - name: Resolve version and release number
-        id: version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_VERSION: ${{ inputs.version }}
+      - name: Render the release notes
         run: |
           set -euo pipefail
-
-          if [ -n "${INPUT_VERSION:-}" ]; then
-            version="${INPUT_VERSION}"
-          else
-            version="$(grep -E '^modVersion=' gradle.properties | cut -d= -f2)"
-          fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-
-          # keep the number when a release tag is pushed by hand
-          if [[ "${GITHUB_REF}" == refs/tags/* ]] && [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+$ ]]; then
-            number="${GITHUB_REF_NAME#v}"
-          else
-            last="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-              -q '[.[].tag_name] | map(select(test("^v[0-9]+$"))) | map(ltrimstr("v") | tonumber) | max // 0')"
-            number=$(( last + 1 ))
-          fi
-
-          echo "number=${number}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${number}" >> "$GITHUB_OUTPUT"
-          echo "mod version: ${version}, release: v${number}"
-
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          tag="v${{ steps.version.outputs.number }}"
-          title="BuildCraft - v${{ steps.version.outputs.number }}"
-
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            tag="${GITHUB_REF_NAME}"
-            title="BuildCraft - ${tag}"
-          fi
-
-          python3 tools/render_release_notes.py \
-            --version "${{ steps.version.outputs.version }}" \
-            --release "${{ steps.version.outputs.number }}" \
-            --output notes.md
-
+          python3 tools/render_release_notes.py --version "${VERSION}" --release "${NUMBER}" --output notes.md
           echo "--- release notes ---"
           head -20 notes.md
 
-          if gh release view "${tag}" >/dev/null 2>&1; then
-            gh release upload "${tag}" dist/*.jar dist/SHA256SUMS --clobber
-            gh release edit "${tag}" --title "${title}" --notes-file notes.md
+      - name: Publish
+        run: |
+          set -euo pipefail
+          ls -l dist/*.jar
+
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release create "${TAG}" --title "${TITLE}" --notes-file notes.md --target "${GITHUB_SHA}"
+            gh release upload "${TAG}" dist/*.jar
           else
-            gh release create "${tag}" dist/*.jar dist/SHA256SUMS \
-              --title "${title}" \
-              --notes-file notes.md \
-              --target "${GITHUB_SHA}"
+            gh release upload "${TAG}" dist/*.jar --clobber
+            gh release edit "${TAG}" --title "${TITLE}" --notes-file notes.md
+
+            # re-cut: drop assets that are not part of this build any more
+            for asset in $(gh release view "${TAG}" --json assets -q '.assets[].name'); do
+              if ! ls dist/"${asset}" >/dev/null 2>&1; then
+                echo "removing stale asset ${asset}"
+                gh release delete-asset "${TAG}" "${asset}" -y
+              fi
+            done
           fi
+
+          gh release view "${TAG}" --json assets -q '.assets[] | "\(.name) \(.size)"'
