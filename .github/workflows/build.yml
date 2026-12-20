@@ -46,7 +46,8 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          gradle --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee gradle-build.log
+          gradle --no-daemon --console=plain buildDiagnostics 2>&1 | tee gradle-build.log
+          gradle --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee -a gradle-build.log
           status=${PIPESTATUS[0]}
           echo "status=${status}" >> "$GITHUB_OUTPUT"
           exit 0
@@ -64,7 +65,7 @@ jobs:
           for i, line in enumerate(lines):
               if re.search(r'What went wrong|FAILURE:|Caused by:|Could not|error:|A problem occurred|> Could not|Unsupported|Cannot|No matching', line):
                   keep.append(line.strip())
-          for line in keep[:15]:
+          for line in keep[:4] + [l for l in lines if l.startswith('DIAG') or l.startswith('> Task') and 'FAILED' in l][:4]:
               print('::error::' + line.replace('%', '%25').replace('\r', ' ')[:900])
           print('### Build failed')
           print('```')
