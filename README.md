@@ -70,6 +70,7 @@
 | `other.laser.maxEnergyPerTick` | `40` | лимит передачи энергии лазером |
 | `other.networkFix` | `true` | игнорировать серверные пакеты, присланные клиентом |
 | `other.maxPacketNbtSize` | `262144` | максимальный размер NBT из пакета, байт (защита от OOM) |
+| `other.cauldronBanner` | `false` | показывать баннер BuildCraft про «Cauldron detected»; по умолчанию в лог идёт одна строка с названием ядра |
 | `other.protection.denyUnattributedAction` | `true` | запрещать машинам без известного владельца менять мир |
 | `performance.pumpFullQueueCheck` | `false` | быстрый режим помпы |
 | `performance.protectionCacheTicks` | `20` | сколько тиков кешировать проверку региона для одного блока |

@@ -26,3 +26,4 @@
 | 12 | CI распаковывает jar'ы и проверяет сборки: в клиентских нет EventHelper, в серверной есть, ассеты и `mcmod.info` на месте | `aeefe27`, `9e6ad03` |
 | 13 | Удалён рецепт карьера (`BuildCraft\|Builders:machineBlock`), блок при этом работает | `48b290f` |
 | 14 | Убраны автоматические nightly pre-release — версии публикуются только релизом | `855523c` |
+| 15 | Вместо 18-строчного предупреждения BuildCraft про Cauldron — одна строка с названием реального ядра (Cauldron, Thermos, Magma, HaswellCore, …); старое поведение включается `other.cauldronBanner = true` | `1054266` |
