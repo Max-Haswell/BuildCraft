@@ -81,7 +81,7 @@ tasks.register('buildDiagnostics') {
 	group = 'help'
 	doLast {
 		println "DIAG mcVersion=${minecraft.mcVersion.get()} applyMcDeps=${minecraft.applyMcDependencies.get()}"
-		println "DIAG compileClasspath=${configurations.compileClasspath.files.collect { it.name }.sort().join('|')}"
+		println "DIAG mainCp=${sourceSets.main.compileClasspath.files.collect { it.name }.sort().join('|')}"
 		println "DIAG compileServer=${tasks.named('compileServer').get().classpath.files.collect { it.name }.sort().join('|')}"
 	}
 }
@@ -92,7 +92,12 @@ def compileFlavor = { String flavor ->
 		description = "Compiles the ${flavor} flavor of the BuildCraft patch"
 
 		source = files('src/main/java', "src/${flavor}/java")
-		classpath = files(configurations.compileClasspath, libraries, flavor == 'server' ? eventHelper : files())
+		// RFG hands the deobfuscated Minecraft/Forge classes over through the *main source
+		// set* classpath (compiled patched MC sources), not through the configurations.
+		// The closure keeps the lookup lazy so the RFG-injected entries are seen.
+		classpath = files({
+			sourceSets.main.compileClasspath + libraries + (flavor == 'server' ? eventHelper : project.files())
+		})
 		destinationDirectory = layout.buildDirectory.dir("classes/${flavor}")
 
 		options.encoding = 'UTF-8'
@@ -107,7 +112,7 @@ tasks.register('compileCompat', JavaCompile) {
 	description = 'Compiles the buildcraft-compat patch (side neutral, no EventHelper)'
 
 	source = files('src/compat/java')
-	classpath = files(configurations.compileClasspath, libraries)
+	classpath = files({ sourceSets.main.compileClasspath + libraries })
 	destinationDirectory = layout.buildDirectory.dir('classes/compat')
 
 	options.encoding = 'UTF-8'
