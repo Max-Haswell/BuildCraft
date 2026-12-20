@@ -492,7 +492,12 @@ public class BuildCraftBuilders extends BuildCraftMod
 
 	public static void loadRecipes()
 	{
-		BCRegistry.INSTANCE.addCraftingRecipe(new ItemStack(quarryBlock), "ipi", "gig", "dDd", 'i', "gearIron", 'p', "dustRedstone", 'g', "gearGold", 'd', "gearDiamond", 'D', Items.diamond_pickaxe);
+		// TODO gamerforEA code start
+		// The quarry recipe is removed on purpose (it was: gearIron + redstone + gearGold +
+		// gearDiamond + diamond pickaxe). The block still exists and works, it just cannot be
+		// crafted anymore: give it out with /give or another mod. See README.
+		// BCRegistry.INSTANCE.addCraftingRecipe(new ItemStack(quarryBlock), "ipi", "gig", "dDd", 'i', "gearIron", 'p', "dustRedstone", 'g', "gearGold", 'd', "gearDiamond", 'D', Items.diamond_pickaxe);
+		// TODO gamerforEA code end
 
 		BCRegistry.INSTANCE.addCraftingRecipe(new ItemStack(templateItem, 1), "ppp", "pip", "ppp", 'i', "dyeBlack", 'p', Items.paper);
 

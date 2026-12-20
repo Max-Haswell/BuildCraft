@@ -75,6 +75,15 @@
 | `performance.pumpFullQueueCheck` | `false` | быстрый режим помпы |
 | `performance.protectionCacheTicks` | `20` | сколько тиков кешировать проверку региона для одного блока |
 
+## Изменённые рецепты
+
+* **Карьер (`<BuildCraft|Builders:machineBlock>`, блок карьера) больше нельзя скрафтить.**
+  Рецепт (`gearIron + redstone + gearGold + gearDiamond + diamond_pickaxe`) удалён из
+  `BuildCraftBuilders.loadRecipes()`. Сам блок работает как раньше — выдавайте его через
+  `/give`, кит-плагин или квест. Затронуты обе версии (client и server).
+  Вернуть рецепт — раскомментировать одну строку в `BuildCraftBuilders.loadRecipes()`
+  (помечена `TODO gamerforEA`).
+
 ## Что исправлено в этой версии
 
 * Клиентская сборка больше не требует EventHelper (общий код не ссылается на него вообще,

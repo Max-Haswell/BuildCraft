@@ -102,7 +102,15 @@ def main():
         if 'setOwner(' not in content and 'fake.writeToNBT' not in content:
             fail(relative + ' lost the owner persistence')
 
-    # 6. The patch marker bookkeeping should not shrink (guards against accidental reverts).
+    # 6. Recipe changes of the fork must stay in place.
+    builders = os.path.join(COMMON, 'buildcraft', 'BuildCraftBuilders.java')
+    builders_content = read(builders)
+    for line in builders_content.splitlines():
+        stripped = line.strip()
+        if 'addCraftingRecipe' in stripped and 'quarryBlock' in stripped and not stripped.startswith('//'):
+            fail('The quarry recipe came back in BuildCraftBuilders.loadRecipes()')
+
+    # 7. The patch marker bookkeeping should not shrink (guards against accidental reverts).
     markers = 0
     for path in java_files(COMMON):
         markers += read(path).count('TODO gamerforEA')
