@@ -208,6 +208,13 @@ public class TileAutoWorkbench extends TileBuildCraft
 
 	public WeakReference<EntityPlayer> getInternalPlayer()
 	{
+		// TODO gamerforEA code start
+		// Craft as the owner of the workbench instead of the generic BuildCraft fake player
+		EntityPlayer owner = this.fake.get();
+		if (owner != null)
+			return new WeakReference<>(owner);
+		// TODO gamerforEA code end
+
 		return CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.worldObj, this.xCoord, this.yCoord + 1, this.zCoord);
 	}
 

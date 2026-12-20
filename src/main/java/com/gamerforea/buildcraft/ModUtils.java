@@ -1,71 +1,116 @@
+/*
+ * Copyright (c) 2011-2017, SpaceToad and the BuildCraft Team
+ * http://www.mod-buildcraft.com
+ *
+ * BuildCraft is distributed under the terms of the Minecraft Mod Public
+ * License 1.0, or MMPL. Please check the contents of the license located in
+ * http://www.mod-buildcraft.com/MMPL-1.0.txt
+ */
 package com.gamerforea.buildcraft;
 
-import com.gamerforea.eventhelper.nexus.ModNexus;
-import com.gamerforea.eventhelper.nexus.ModNexusFactory;
-import com.gamerforea.eventhelper.nexus.NexusUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.common.util.FakePlayer;
 
-import java.util.Set;
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
-@ModNexus(name = "BuildCraft", uuid = "77456a1f-b9f9-3f84-8863-ddef5b8e2209")
+/**
+ * Flavor-neutral helpers. Nothing here references EventHelper: the real fake players are
+ * provided by {@link Protection}.
+ */
 public final class ModUtils
 {
-	public static final ModNexusFactory NEXUS_FACTORY = NexusUtils.getFactory();
+	/**
+	 * Player that is currently performing a builder action. Needed because blueprint
+	 * schematics have no reference to the machine that places them.
+	 */
 	public static final ThreadLocal<EntityPlayer> CURRENT_PLAYER = new ThreadLocal<>();
 
-	public static FakePlayer getModFake(World world)
+	private ModUtils()
 	{
-		return NEXUS_FACTORY.getFake(world);
 	}
 
-	public static void removeItems(NBTBase currentNbt)
+	@Nullable
+	public static EntityPlayer getModFake(World world)
+	{
+		return Protection.modFake(world);
+	}
+
+	/**
+	 * Removes every item stack stored inside the given NBT structure.
+	 * <p>
+	 * Unlike the previous implementation (which wrote {@code id=0, Count=0, Damage=0} into
+	 * the tag) item compounds are now dropped completely: an emptied compound is resolved
+	 * to {@code null} by {@code ItemStack.loadItemStackFromNBT}, while the old "zeroed"
+	 * tags produced warnings and broken stacks in some mods.
+	 */
+	public static void removeItems(@Nullable NBTBase currentNbt)
 	{
 		if (currentNbt == null)
 			return;
 
-		int nbtBaseId = currentNbt.getId();
-		if (nbtBaseId == Constants.NBT.TAG_COMPOUND)
+		int id = currentNbt.getId();
+		if (id == Constants.NBT.TAG_COMPOUND)
 		{
 			NBTTagCompound nbt = (NBTTagCompound) currentNbt;
-			if (!nbt.hasNoTags())
+			if (nbt.hasNoTags() || isItemStack(nbt))
 			{
-				if (nbt.hasKey("id", Constants.NBT.TAG_SHORT) && nbt.hasKey("Count", Constants.NBT.TAG_BYTE) && nbt.hasKey("Damage", Constants.NBT.TAG_SHORT))
-				{
-					nbt.setShort("id", (short) 0);
-					nbt.setByte("Count", (byte) 0);
-					nbt.setShort("Damage", (short) 0);
-					nbt.removeTag("tag");
-				}
+				clear(nbt);
+				return;
+			}
 
-				Set<String> keySet = nbt.func_150296_c();
-				for (String key : keySet)
+			// copy the key set: removeTag() mutates the underlying map
+			for (String key : keys(nbt))
+			{
+				NBTBase subNbt = nbt.getTag(key);
+				if (subNbt == null)
+					continue;
+
+				int subId = subNbt.getId();
+				if (subId == Constants.NBT.TAG_COMPOUND)
 				{
-					NBTBase subNbt = nbt.getTag(key);
-					int tagType = subNbt.getId();
-					if (tagType == Constants.NBT.TAG_COMPOUND || tagType == Constants.NBT.TAG_LIST)
+					if (isItemStack((NBTTagCompound) subNbt))
+						nbt.removeTag(key);
+					else
 						removeItems(subNbt);
 				}
+				else if (subId == Constants.NBT.TAG_LIST)
+					removeItems(subNbt);
 			}
 		}
-		else if (nbtBaseId == Constants.NBT.TAG_LIST)
+		else if (id == Constants.NBT.TAG_LIST)
 		{
-			NBTTagList nbt = (NBTTagList) currentNbt;
-			int size = nbt.tagCount();
-			if (size > 0)
+			NBTTagList list = (NBTTagList) currentNbt;
+			if (list.tagCount() <= 0 || list.func_150303_d() != Constants.NBT.TAG_COMPOUND)
+				return;
+
+			for (int i = 0; i < list.tagCount(); i++)
 			{
-				int tagType = nbt.func_150303_d();
-				if (tagType == Constants.NBT.TAG_COMPOUND)
-					for (int i = 0; i < size; i++)
-					{
-						removeItems(nbt.getCompoundTagAt(i));
-					}
+				NBTTagCompound entry = list.getCompoundTagAt(i);
+				if (entry != null)
+					removeItems(entry);
 			}
 		}
+	}
+
+	private static List<String> keys(NBTTagCompound nbt)
+	{
+		return new ArrayList<String>(nbt.func_150296_c());
+	}
+
+	private static boolean isItemStack(NBTTagCompound nbt)
+	{
+		return nbt.hasKey("id", Constants.NBT.TAG_SHORT) && nbt.hasKey("Count", Constants.NBT.TAG_BYTE) && nbt.hasKey("Damage", Constants.NBT.TAG_SHORT);
+	}
+
+	private static void clear(NBTTagCompound nbt)
+	{
+		for (String key : keys(nbt))
+			nbt.removeTag(key);
 	}
 }

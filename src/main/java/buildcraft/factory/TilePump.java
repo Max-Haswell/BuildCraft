@@ -53,6 +53,16 @@ public class TilePump extends TileBuildCraft implements IHasWork, IFluidHandler,
 	private boolean powered = false;
 
 	private int ledState;
+
+	// TODO gamerforEA code start
+	// Region checks are relatively expensive, so the result for the block that is currently
+	// being pumped is reused for a couple of ticks (see EventConfig.protectionCacheTicks).
+	private int protectionCacheX = Integer.MIN_VALUE;
+	private int protectionCacheY;
+	private int protectionCacheZ;
+	private long protectionCacheTick = Long.MIN_VALUE;
+	private boolean protectionCacheDenied;
+	// TODO gamerforEA code end
 	// tick % 16 => min. 16 ticks per network update
 	private SafeTimeTracker updateTracker = new SafeTimeTracker(Math.max(16, BuildCraftCore.updateFactor));
 
@@ -109,7 +119,7 @@ public class TilePump extends TileBuildCraft implements IHasWork, IFluidHandler,
 				if (this.getBattery().useEnergy(100, 100, false) > 0)
 				{
 					// TODO gamerforEA code start
-					if (this.fake.cantBreak(index.x, index.y, index.z))
+					if (this.isPumpDenied(index.x, index.y, index.z))
 						return;
 					// TODO gamerforEA code end
 
@@ -347,6 +357,24 @@ public class TilePump extends TileBuildCraft implements IHasWork, IFluidHandler,
 			}
 		}
 	}
+
+	// TODO gamerforEA code start
+	private boolean isPumpDenied(int x, int y, int z)
+	{
+		long tick = this.worldObj.getTotalWorldTime();
+		if (x == this.protectionCacheX && y == this.protectionCacheY && z == this.protectionCacheZ
+				&& tick - this.protectionCacheTick < EventConfig.protectionCacheTicks)
+			return this.protectionCacheDenied;
+
+		boolean denied = this.fake.cantBreak(x, y, z);
+		this.protectionCacheX = x;
+		this.protectionCacheY = y;
+		this.protectionCacheZ = z;
+		this.protectionCacheTick = tick;
+		this.protectionCacheDenied = denied;
+		return denied;
+	}
+	// TODO gamerforEA code end
 
 	private boolean isPumpableFluid(int x, int y, int z)
 	{

@@ -3,7 +3,7 @@ package buildcraft.core.lib.utils;
 import buildcraft.BuildCraftCore;
 import buildcraft.core.lib.block.TileBuildCraft;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -102,8 +102,8 @@ public class BlockMiner
 			MinecraftForge.EVENT_BUS.post(breakEvent);
 
 			if (!breakEvent.isCanceled()) */
-			EntityPlayer player = this.owner instanceof TileBuildCraft ? ((TileBuildCraft) this.owner).fake.get() : ModUtils.getModFake(this.world);
-			if (!EventUtils.cantBreak(player, this.x, this.y, this.z))
+			boolean denied = this.owner instanceof TileBuildCraft ? ((TileBuildCraft) this.owner).fake.cantBreak(this.x, this.y, this.z) : Protection.cantBreak(ModUtils.getModFake(this.world), this.x, this.y, this.z);
+			if (!denied)
 			// TODO gamerforEA code end
 			{
 				Block block = this.world.getBlock(this.x, this.y, this.z);

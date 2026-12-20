@@ -79,7 +79,7 @@ public class ItemRobot extends ItemBuildCraft implements IEnergyContainerItem
 			EntityRobot robot = new EntityRobot(world, robotNBT);
 
 			// TODO gamerforEA code start
-			robot.fake.setProfile(player);
+			robot.fake.setOwner(player);
 			// TODO gamerforEA code end
 
 			robot.getBattery().setEnergy(getEnergy(nbt));

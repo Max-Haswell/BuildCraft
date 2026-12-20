@@ -1,4 +1,119 @@
 # BuildCraft-FakePlayers
-Bukkit events for BuildCraft.
 
-Need EventHelper mod: https://github.com/gamerforEA/EventHelper
+Патч-форк **BuildCraft 7.1.23** (Minecraft 1.7.10) для гибридных Bukkit+Forge серверов
+(Cauldron / Thermos / Magma): машины BuildCraft начинают действовать от лица
+игрока-владельца и стреляют настоящими Bukkit-событиями, поэтому региональная защита
+(WorldGuard, GriefPrevention) на них распространяется.
+
+Дополнительно патч несёт набор анти-дюп, анти-краш и анти-эксплойт исправлений и
+несколько настроек производительности.
+
+## Две версии каждого мода
+
+Один и тот же код собирается в **две версии** — клиентскую и серверную:
+
+| Jar | Куда | EventHelper | Bukkit-события / защита регионов |
+|---|---|---|---|
+| `BuildCraft-FakePlayers-<ver>-server.jar` | гибридный сервер | **обязателен** | да |
+| `BuildCraft-FakePlayers-<ver>-client.jar` | клиент, одиночная игра | **не нужен** | нет (все остальные фиксы работают) |
+| `BuildCraft-Compat-FakePlayers-<ver>-server.jar` | гибридный сервер | через BuildCraft | да |
+| `BuildCraft-Compat-FakePlayers-<ver>-client.jar` | клиент | не нужен | нет |
+
+Разница между версиями:
+
+* **server** — проверки идут через EventHelper
+  (`BlockBreakEvent`, `EntityDamageByEntityEvent`, `PlayerInteractEvent`).
+  Без EventHelper мод намеренно падает в самом начале инициализации с понятным сообщением,
+  а не с `NoClassDefFoundError` в середине загрузки.
+* **client** — проверки выключены (машины ведут себя как в обычном BuildCraft), EventHelper
+  не нужен и не должен быть установлен. Если клиентская сборка окажется на выделенном
+  сервере, в лог пишется громкая ошибка: защиты регионов не будет.
+
+Оба варианта — **полная замена** соответствующего стокового jar: ассеты, `mcmod.info` и
+все остальные классы внутри, ставить поверх ничего не нужно (старый файл удалить).
+
+## Установка
+
+1. Удалить из `mods/` стоковые `buildcraft-7.1.23.jar` / `buildcraft-compat-7.1.7.jar`.
+2. Сервер (гибрид Cauldron/Thermos/Magma):
+   * `mods/EventHelper-1.7.10-1.11.jar` — обязателен;
+   * `mods/BuildCraft-FakePlayers-7.1.23-X-server.jar`;
+   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.1.7-X-server.jar`.
+3. Клиент:
+   * `mods/BuildCraft-FakePlayers-7.1.23-X-client.jar`;
+   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.1.7-X-client.jar`;
+   * EventHelper клиенту не нужен.
+4. В плагине защиты добавить «модового игрока» BuildCraft в доверенные, если на сервере
+   остались машины без владельца (см. `denyUnattributedAction` ниже).
+
+## Конфиг
+
+`config/Events/BuildCraft.cfg` (старые ключи из секции `general` переносятся автоматически).
+
+| Ключ | По умолчанию | Значение |
+|---|---|---|
+| `blacklists.autoCraft` | `minecraft:bedrock`, `modid:block_name@meta` | чёрный список результатов автоверстака (`ns:name` или `ns:name@meta`) |
+| `blacklists.builderNbtTag` | пусто | NBT-теги, которые строитель вырезает у тайлов (путь через `/`) |
+| `other.builder.nbtDebug` | `false` | логировать NBT тайлов строителя |
+| `other.builder.nbtDisable` | `false` | не переносить NBT тайлов вообще |
+| `other.builder.removeItems` | `false` | вычищать предметы из NBT тайлов и энтити |
+| `other.laser.maxRecievedEnergyPerTick` | `0` (без лимита) | лимит приёма энергии сборочным столом |
+| `other.laser.maxEnergyPerTick` | `40` | лимит передачи энергии лазером |
+| `other.networkFix` | `true` | игнорировать серверные пакеты, присланные клиентом |
+| `other.maxPacketNbtSize` | `262144` | максимальный размер NBT из пакета, байт (защита от OOM) |
+| `other.protection.denyUnattributedAction` | `true` | запрещать машинам без известного владельца менять мир |
+| `performance.pumpFullQueueCheck` | `false` | быстрый режим помпы |
+| `performance.protectionCacheTicks` | `20` | сколько тиков кешировать проверку региона для одного блока |
+
+## Что исправлено в этой версии
+
+* Клиентская сборка больше не требует EventHelper (общий код не ссылается на него вообще,
+  см. `src/main/java/com/gamerforea/buildcraft/Protection.java`).
+* Серверная сборка объявляет зависимость от EventHelper и падает с понятным сообщением,
+  если его нет (или если её поставили на клиент).
+* Машины без известного владельца больше не действуют молча от имени «модового» игрока
+  BuildCraft — по умолчанию действие запрещается (`denyUnattributedAction`).
+* Роботы используют владельца и для самого действия, а не только для проверки;
+  «использовать предмет» проверяется через `PlayerInteractEvent` (`cantInteract`).
+* Автоверстак крафтит от имени владельца.
+* `ModUtils.removeItems` действительно удаляет предметы из NBT, а не пишет `id=0/Count=0`.
+* Ограничение размера NBT в пакетах (защита от OOM на кравченых пакетах).
+* Кеш проверок региона в помпе (меньше вызовов Bukkit-событий в горячем цикле).
+* Конфиг больше не зависит от EventHelper (обычный Forge `Configuration`), с миграцией
+  старых ключей.
+* Рабочая сборка: Gradle 8 + RetroFuturaGradle вместо мёртвого ForgeGradle `1.2-SNAPSHOT`,
+  четыре jar-артефакта и статические проверки патча.
+
+## Сборка
+
+```bash
+./gradlew assembleAll     # build/dist/*.jar
+python3 tools/check_patches.py   # быстрые статические проверки (без JDK)
+```
+
+Требуется JDK 17 для Gradle (JDK 8 для компиляции подтягивается toolchain'ом).
+Первый запуск скачивает Minecraft 1.7.10 / Forge 10.13.4.1614 через RetroFuturaGradle.
+
+## CI и релизы
+
+* `.github/workflows/build.yml` — проверки + сборка на каждый push/PR, артефакты в Actions.
+* На push в рабочую ветку автоматически обновляется pre-release **nightly**.
+* `.github/workflows/release.yml` — релиз при пуше тега `v*` (или вручную через
+  `workflow_dispatch`) со всеми четырьмя jar и `SHA256SUMS`.
+
+## Известные ограничения
+
+* `networkFix` не покрывает пакеты, которые BuildCraft применяет ещё на этапе чтения
+  (`readData`), — это ограничение архитектуры BuildCraft 7.1.x.
+* Установка блоков строителем проверяется как «право строить» (`BlockBreakEvent`), а
+  отдельный `BlockPlaceEvent` не вызывается: плагины-логгеры, реагирующие только на
+  `BlockPlaceEvent`, установку машинами не увидят.
+* Защита работает только для плагинов, перечисленных в конфиге EventHelper
+  (`plugins`, по умолчанию WorldGuard и GriefPreventionPlus).
+* Патч — форк 48 классов BuildCraft; при обновлении BuildCraft правки нужно переносить
+  вручную (все точки помечены `TODO gamerforEA`).
+
+## Лицензия
+
+BuildCraft распространяется по MMPL 1.0 (см. заголовки файлов и `LICENSE.DEJAVU`
+в стоковом jar). API-классы — MIT.

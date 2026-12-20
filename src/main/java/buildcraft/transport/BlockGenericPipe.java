@@ -635,7 +635,7 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
 		// TODO gamerforEA code start
 		TileEntity tile;
 		if (placer instanceof EntityPlayer && (tile = world.getTileEntity(x, y, z)) instanceof TileGenericPipe)
-			((TileGenericPipe) tile).fake.setProfile((EntityPlayer) placer);
+			((TileGenericPipe) tile).fake.setOwner((EntityPlayer) placer);
 		// TODO gamerforEA code end
 	}
 

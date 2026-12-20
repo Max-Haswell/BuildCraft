@@ -10,7 +10,7 @@ package buildcraft.api.blueprints;
 
 import buildcraft.api.core.BuildCraftAPI;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -67,7 +67,7 @@ public class SchematicMask extends SchematicBlockBase
 			else
 				player = currentPlayer;
 
-			if (EventUtils.cantBreak(currentPlayer, xx, yy, zz))
+			if (Protection.cantBreak(currentPlayer, xx, yy, zz))
 				return;
 			// TODO gamerforEA code end
 

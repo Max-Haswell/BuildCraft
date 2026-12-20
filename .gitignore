@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+out/
+run/
+eclipse/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# misc
+*.log
+*.hprof

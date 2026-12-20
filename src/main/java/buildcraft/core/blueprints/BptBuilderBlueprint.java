@@ -19,7 +19,8 @@ import buildcraft.core.lib.inventory.InventoryCopy;
 import buildcraft.core.lib.inventory.InventoryIterator;
 import buildcraft.core.lib.utils.BlockUtils;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
@@ -195,7 +196,10 @@ public class BptBuilderBlueprint extends BptBuilderBase
 				if (b.mode == Mode.ClearIfInvalid)
 				{
 					// TODO gamerforEA code start
-					if (EventUtils.cantBreak(ModUtils.getModFake(this.context.world()), b.x, b.y, b.z))
+					EntityPlayer deployer = ModUtils.CURRENT_PLAYER.get();
+					if (deployer == null)
+						deployer = ModUtils.getModFake(this.context.world());
+					if (Protection.cantBreak(deployer, b.x, b.y, b.z))
 						continue;
 					// TODO gamerforEA code end
 
@@ -425,7 +429,7 @@ public class BptBuilderBlueprint extends BptBuilderBase
 				else if (slot.mode == Mode.ClearIfInvalid)
 				{
 					// TODO gamerforEA condition replace, old code: isBlockBreakCanceled(world, slot.x, slot.y, slot.z)
-					if (BuildCraftAPI.isSoftBlock(world, slot.x, slot.y, slot.z) || EventUtils.cantBreak(builder != null ? builder.fake.get() : ModUtils.getModFake(world), slot.x, slot.y, slot.z))
+					if (BuildCraftAPI.isSoftBlock(world, slot.x, slot.y, slot.z) || (builder != null ? builder.fake.cantBreak(slot.x, slot.y, slot.z) : Protection.cantBreak(ModUtils.getModFake(world), slot.x, slot.y, slot.z)))
 					// TODO gamerforEA code end
 					{
 						this.iterator.remove();

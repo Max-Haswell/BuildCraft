@@ -19,7 +19,7 @@ import buildcraft.core.lib.network.PacketTileUpdate;
 import buildcraft.core.lib.utils.Utils;
 import cofh.api.energy.IEnergyHandler;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.fake.FakePlayerContainer;
+import com.gamerforea.buildcraft.Protection;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
@@ -51,7 +51,7 @@ public abstract class TileBuildCraft extends TileEntity implements IEnergyHandle
 	private long worldTimeEnergyReceive;
 
 	// TODO gamerforEA code start
-	public final FakePlayerContainer fake = ModUtils.NEXUS_FACTORY.wrapFake(this);
+	public final Protection.FakeOwner fake = Protection.owner(this);
 	// TODO gamerforEA code end
 
 	public String getOwner()
@@ -112,7 +112,7 @@ public abstract class TileBuildCraft extends TileEntity implements IEnergyHandle
 			this.owner = ((EntityPlayer) entity).getDisplayName();
 
 			// TODO gamerforEA code start
-			this.fake.setProfile(entity);
+			this.fake.setOwner(entity);
 			// TODO gamerforEA code end
 		}
 	}

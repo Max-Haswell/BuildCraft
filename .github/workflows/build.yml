@@ -1,0 +1,88 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - '**'
+    tags-ignore:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Patch checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify client/server split and patch hooks
+        run: python3 tools/check_patches.py
+
+  build:
+    name: Build jars
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Build all four release jars
+        run: gradle --no-daemon --stacktrace assembleAll printVersion
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          cp build/dist/*.jar dist/
+          cd dist && sha256sum *.jar > SHA256SUMS
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fakeplayers-jars
+          path: dist/*
+          if-no-files-found: error
+
+  nightly:
+    name: Publish nightly pre-release
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/30280bb6-buildcraft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakeplayers-jars
+          path: dist
+
+      - name: Publish / update the "nightly" pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view nightly >/dev/null 2>&1 || \
+            gh release create nightly --prerelease \
+              --title "Nightly build" \
+              --notes "Automatic build of ${GITHUB_SHA} (${GITHUB_REF_NAME}). Jars: server/client for BuildCraft and buildcraft-compat." \
+              --target "${GITHUB_SHA}"
+          gh release upload nightly dist/*.jar dist/SHA256SUMS --clobber
+          gh release edit nightly \
+            --notes "Automatic build of ${GITHUB_SHA} (${GITHUB_REF_NAME}).
+          Jars: BuildCraft-FakePlayers-*-server/client.jar and BuildCraft-Compat-FakePlayers-*-server/client.jar."

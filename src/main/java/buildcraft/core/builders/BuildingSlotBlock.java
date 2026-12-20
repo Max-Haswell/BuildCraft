@@ -15,7 +15,7 @@ import buildcraft.api.core.Position;
 import buildcraft.core.blueprints.IndexRequirementMap;
 import buildcraft.core.lib.utils.BlockUtils;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -64,10 +64,10 @@ public class BuildingSlotBlock extends BuildingSlot
 		World world = context.world();
 
 		// TODO gamerforEA code start
+		// No fallback to the "BuildCraft" fake player: if the owner is unknown the action
+		// is denied (configurable through other.protection.denyUnattributedAction).
 		EntityPlayer player = ModUtils.CURRENT_PLAYER.get();
-		if (player == null)
-			player = ModUtils.getModFake(world);
-		if (EventUtils.cantBreak(player, this.x, this.y, this.z))
+		if (Protection.cantBreak(player, this.x, this.y, this.z))
 			return false;
 		// TODO gamerforEA code end
 

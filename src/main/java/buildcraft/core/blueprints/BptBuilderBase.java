@@ -21,7 +21,7 @@ import buildcraft.core.lib.utils.BitSetUtils;
 import buildcraft.core.lib.utils.BlockUtils;
 import buildcraft.core.proxy.CoreProxy;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -125,11 +125,11 @@ public abstract class BptBuilderBase implements IAreaProvider
 			Position destination = slot.getDestination();
 
 			// TODO gamerforEA code start
-			EntityPlayer player = builder instanceof TileBuildCraft ? ((TileBuildCraft) builder).fake.get() : ModUtils.getModFake(world);
 			int xCoord = MathHelper.floor_double(destination.x);
 			int yCoord = MathHelper.floor_double(destination.y);
 			int zCoord = MathHelper.floor_double(destination.z);
-			if (EventUtils.cantBreak(player, xCoord, yCoord, zCoord))
+			boolean denied = builder instanceof TileBuildCraft ? ((TileBuildCraft) builder).fake.cantBreak(xCoord, yCoord, zCoord) : Protection.cantBreak(ModUtils.getModFake(world), xCoord, yCoord, zCoord);
+			if (denied)
 				return false;
 			// TODO gamerforEA code end
 

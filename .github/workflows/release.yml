@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 7.1.23-2). Used as release name when no tag is pushed.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build jars
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakeplayers-jars
+          path: dist
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            version="${INPUT_VERSION}"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(grep -E '^modVersion=' gradle.properties | cut -d= -f2)"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v${{ steps.version.outputs.version }}"
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          fi
+
+          cat > notes.md <<EOF
+          BuildCraft-FakePlayers ${{ steps.version.outputs.version }} (BuildCraft 7.1.23, MC 1.7.10)
+
+          Two flavors of every jar:
+
+          | Jar | Side | Needs EventHelper | Region protection |
+          |---|---|---|---|
+          | BuildCraft-FakePlayers-<ver>-server.jar | hybrid server (Cauldron/Thermos/Magma) | yes | yes |
+          | BuildCraft-FakePlayers-<ver>-client.jar | client / single player | no | no (all other fixes are active) |
+          | BuildCraft-Compat-FakePlayers-<ver>-server.jar | hybrid server | yes (through BuildCraft) | yes |
+          | BuildCraft-Compat-FakePlayers-<ver>-client.jar | client | no | no |
+
+          Both jars replace the corresponding stock jar completely (assets and mcmod.info included).
+          Install: drop the jar into \`mods/\`, keep EventHelper installed on the server only.
+          EOF
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release upload "${tag}" dist/*.jar dist/SHA256SUMS --clobber
+            gh release edit "${tag}" --notes-file notes.md
+          else
+            gh release create "${tag}" dist/*.jar dist/SHA256SUMS \
+              --title "BuildCraft-FakePlayers ${tag}" \
+              --notes-file notes.md \
+              --target "${GITHUB_SHA}"
+          fi

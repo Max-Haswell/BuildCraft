@@ -12,7 +12,7 @@ import buildcraft.api.boards.RedstoneBoardRobot;
 import buildcraft.api.core.IZone;
 import cofh.api.energy.IEnergyStorage;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.fake.FakePlayerContainer;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.inventory.IInventory;
@@ -30,7 +30,7 @@ public abstract class EntityRobotBase extends EntityLiving implements IInventory
 	public static final long NULL_ROBOT_ID = Long.MAX_VALUE;
 
 	// TODO gamerforEA code start
-	public final FakePlayerContainer fake = ModUtils.NEXUS_FACTORY.wrapFake(this);
+	public final Protection.FakeOwner fake = Protection.owner(this);
 
 	@Override
 	public void writeEntityToNBT(NBTTagCompound nbt)

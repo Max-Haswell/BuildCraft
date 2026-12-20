@@ -68,6 +68,12 @@ public class AIRobotStripesHandler extends AIRobot implements IStripesActivator
 			// TODO gamerforEA code replace, replace, old code:
 			// EntityPlayer player = CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.robot.worldObj, (int) p.x, (int) p.y, (int) p.z).get();
 			EntityPlayer player = this.robot.fake.get();
+			if (player == null)
+			{
+				this.robot.setItemInUse(null);
+				this.terminate();
+				return;
+			}
 			player.posX = (int) p.x;
 			player.posY = (int) p.y;
 			player.posZ = (int) p.z;

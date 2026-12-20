@@ -1,88 +1,173 @@
+/*
+ * Copyright (c) 2011-2017, SpaceToad and the BuildCraft Team
+ * http://www.mod-buildcraft.com
+ *
+ * BuildCraft is distributed under the terms of the Minecraft Mod Public
+ * License 1.0, or MMPL. Please check the contents of the license located in
+ * http://www.mod-buildcraft.com/MMPL-1.0.txt
+ */
 package com.gamerforea.buildcraft;
 
-import com.gamerforea.eventhelper.config.*;
 import com.google.common.collect.Sets;
+import cpw.mods.fml.common.Loader;
+import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
-import static net.minecraftforge.common.config.Configuration.CATEGORY_GENERAL;
-import static net.minecraftforge.common.config.Configuration.CATEGORY_SPLITTER;
-
-@Config(name = "BuildCraft")
+/**
+ * Config of the patch.
+ * <p>
+ * Previously this class was driven by EventHelper's annotation processor, which made the
+ * whole patch impossible to run without EventHelper. It now uses a plain Forge
+ * {@link Configuration}, so the client build has a working config too.
+ * <p>
+ * File location and section names are kept compatible with the old version
+ * ({@code config/Events/BuildCraft.cfg}) and old keys are migrated automatically.
+ */
 public final class EventConfig
 {
 	private static final String CATEGORY_BLACKLISTS = "blacklists";
 	private static final String CATEGORY_OTHER = "other";
-	private static final String CATEGORY_OTHER_BUILDER = CATEGORY_OTHER + CATEGORY_SPLITTER + "builder";
-	private static final String CATEGORY_OTHER_LASER = CATEGORY_OTHER + CATEGORY_SPLITTER + "laser";
+	private static final String CATEGORY_OTHER_BUILDER = CATEGORY_OTHER + "." + "builder";
+	private static final String CATEGORY_OTHER_LASER = CATEGORY_OTHER + "." + "laser";
+	private static final String CATEGORY_OTHER_PROTECTION = CATEGORY_OTHER + "." + "protection";
 	private static final String CATEGORY_PERFORMANCE = "performance";
+	private static final String OLD_CATEGORY = Configuration.CATEGORY_GENERAL;
 
-	@ConfigItemBlockList(name = "autoCraft",
-						 category = CATEGORY_BLACKLISTS,
-						 comment = "Чёрный список предметов для автокрафта",
-						 oldName = "autoCraftBlackList",
-						 oldCategory = CATEGORY_GENERAL)
-	public static final ItemBlockList autoCraftBlackList = new ItemBlockList(true);
+	private static final List<String> DEFAULT_AUTO_CRAFT_BLACKLIST = Arrays.asList("minecraft:bedrock", "modid:block_name@meta");
 
-	@ConfigStringCollection(name = "builderNbtTag",
-							category = CATEGORY_BLACKLISTS,
-							comment = "Чёрный список NBT тэгов для строителя",
-							oldName = "builderNbtTagBlackList",
-							oldCategory = CATEGORY_GENERAL)
+	public static final ItemBlockList autoCraftBlackList = new ItemBlockList();
 	public static final Set<String> builderNbtTagBlackList = Sets.newHashSet();
 
-	@ConfigBoolean(name = "nbtDebug",
-				   category = CATEGORY_OTHER_BUILDER,
-				   comment = "Вывод NBT тайлов для Строителя",
-				   oldName = "builderNbtDebug",
-				   oldCategory = CATEGORY_GENERAL)
-	public static boolean builderNbtDebug = false;
+	public static boolean builderNbtDebug;
+	public static boolean builderNbtDisable;
+	public static boolean builderRemoveItems;
 
-	@ConfigBoolean(name = "nbtDisable",
-				   category = CATEGORY_OTHER_BUILDER,
-				   comment = "Выключить перенос NBT тайлов для Строителя",
-				   oldName = "builderNbtDisable",
-				   oldCategory = CATEGORY_GENERAL)
-	public static boolean builderNbtDisable = false;
-
-	@ConfigBoolean(name = "removeItems",
-				   category = CATEGORY_OTHER_BUILDER,
-				   comment = "Включить удаление предметов из NBT тайлов и мобов для Строителя",
-				   oldName = "builderRemoveItems",
-				   oldCategory = CATEGORY_GENERAL)
-	public static boolean builderRemoveItems = false;
-
-	@ConfigInt(name = "maxRecievedEnergyPerTick",
-			   category = CATEGORY_OTHER_LASER,
-			   comment = "Максимальное количество энергии, принимаемое Сборочным столом в тик (0 - без ограничений)",
-			   oldName = "maxRecievedLaserEnergyPerTick",
-			   oldCategory = CATEGORY_GENERAL,
-			   min = 0)
-	public static int maxRecievedLaserEnergyPerTick = 0;
-
-	@ConfigInt(name = "maxEnergyPerTick",
-			   category = CATEGORY_OTHER_LASER,
-			   comment = "Максимальное количество энергии, передаваемое Лазером в тик",
-			   oldName = "maxLaserEnergyPerTick",
-			   oldCategory = CATEGORY_GENERAL,
-			   min = 1)
+	public static int maxRecievedLaserEnergyPerTick;
 	public static int maxLaserEnergyPerTick = 40;
 
-	@ConfigBoolean(category = CATEGORY_OTHER, comment = "Фикс уязвимостей с пакетами")
 	public static boolean networkFix = true;
 
-	@ConfigBoolean(category = CATEGORY_PERFORMANCE,
-				   comment = "Проверка всех известных координат жидкостей помпой вместо вместо перестройки очереди (может повысить производительность)",
-				   oldCategory = CATEGORY_GENERAL)
-	public static boolean pumpFullQueueCheck = false;
+	/** Maximum size (in bytes) of an NBT payload accepted from a client. */
+	public static int maxPacketNbtSize = 262144;
+
+	public static boolean pumpFullQueueCheck;
+
+	/** Deny world modifications of machines that have no known owner (fail closed). */
+	public static boolean protectionDenyUnattributed = true;
+
+	/** How many ticks a positive region check may be cached for hot loops (0 = never cache). */
+	public static int protectionCacheTicks = 20;
+
+	private static Configuration config;
+
+	private EventConfig()
+	{
+	}
 
 	public static void init()
 	{
-		ConfigUtils.readConfig(EventConfig.class);
+		if (config == null)
+		{
+			File dir = new File(Loader.instance().getConfigDir(), "Events");
+			config = new Configuration(new File(dir, "BuildCraft.cfg"));
+		}
+		load();
 	}
 
-	static
+	public static synchronized void load()
 	{
-		init();
+		Configuration cfg = config;
+		if (cfg == null)
+			return;
+
+		try
+		{
+			cfg.load();
+
+			Property autoCraft = cfg.get(CATEGORY_BLACKLISTS, "autoCraft", DEFAULT_AUTO_CRAFT_BLACKLIST.toArray(new String[0]),
+					"Чёрный список предметов для автокрафта");
+			migrate(cfg, "autoCraftBlackList", autoCraft);
+			autoCraftBlackList.setRaw(Arrays.asList(autoCraft.getStringList()));
+
+			Property builderNbtTag = cfg.get(CATEGORY_BLACKLISTS, "builderNbtTag", new String[0],
+					"Чёрный список NBT тэгов для строителя (поддерживается путь вида tag/subTag/leafTag)");
+			migrate(cfg, "builderNbtTagBlackList", builderNbtTag);
+			builderNbtTagBlackList.clear();
+			builderNbtTagBlackList.addAll(Arrays.asList(builderNbtTag.getStringList()));
+
+			builderNbtDebug = readBoolean(cfg, CATEGORY_OTHER_BUILDER, "nbtDebug", "Вывод NBT тайлов для Строителя", builderNbtDebug, "builderNbtDebug");
+			builderNbtDisable = readBoolean(cfg, CATEGORY_OTHER_BUILDER, "nbtDisable", "Выключить перенос NBT тайлов для Строителя", builderNbtDisable, "builderNbtDisable");
+			builderRemoveItems = readBoolean(cfg, CATEGORY_OTHER_BUILDER, "removeItems", "Включить удаление предметов из NBT тайлов и мобов для Строителя", builderRemoveItems, "builderRemoveItems");
+
+			maxRecievedLaserEnergyPerTick = readInt(cfg, CATEGORY_OTHER_LASER, "maxRecievedEnergyPerTick",
+					"Максимальное количество энергии, принимаемое Сборочным столом в тик (0 - без ограничений)",
+					maxRecievedLaserEnergyPerTick, 0, Integer.MAX_VALUE, "maxRecievedLaserEnergyPerTick");
+			maxLaserEnergyPerTick = readInt(cfg, CATEGORY_OTHER_LASER, "maxEnergyPerTick",
+					"Максимальное количество энергии, передаваемое Лазером в тик",
+					maxLaserEnergyPerTick, 1, Integer.MAX_VALUE, "maxLaserEnergyPerTick");
+
+			networkFix = readBoolean(cfg, CATEGORY_OTHER, "networkFix", "Фикс уязвимостей с пакетами", networkFix, null);
+			maxPacketNbtSize = readInt(cfg, CATEGORY_OTHER, "maxPacketNbtSize",
+					"Максимальный размер NBT (в байтах), принимаемого от клиента (защита от исчерпания памяти)",
+					maxPacketNbtSize, 1024, 16777216, null);
+
+			protectionDenyUnattributed = readBoolean(cfg, CATEGORY_OTHER_PROTECTION, "denyUnattributedAction",
+					"Запрещать машинам без известного владельца изменять мир (fail-closed). false - такие машины работают от имени BuildCraft",
+					protectionDenyUnattributed, null);
+
+			protectionCacheTicks = readInt(cfg, CATEGORY_PERFORMANCE, "protectionCacheTicks",
+					"Сколько тиков можно переиспользовать результат проверки региона в горячих циклах (0 - не кешировать)",
+					protectionCacheTicks, 0, 1200, null);
+
+			pumpFullQueueCheck = readBoolean(cfg, CATEGORY_PERFORMANCE, "pumpFullQueueCheck",
+					"Проверка всех известных координат жидкостей помпой вместо перестройки очереди (может повысить производительность)",
+					pumpFullQueueCheck, null);
+		}
+		catch (Throwable throwable)
+		{
+			Protection.LOGGER.error("Failed to load BuildCraft patch config", throwable);
+		}
+		finally
+		{
+			if (cfg.hasChanged())
+				cfg.save();
+		}
+	}
+
+	private static boolean readBoolean(Configuration cfg, String category, String name, String comment, boolean defaultValue, String oldName)
+	{
+		Property property = cfg.getBoolean(name, category, defaultValue, comment);
+		migrate(cfg, oldName, property);
+		return property.getBoolean();
+	}
+
+	private static int readInt(Configuration cfg, String category, String name, String comment, int defaultValue, int min, int max, String oldName)
+	{
+		Property property = cfg.getInt(name, category, defaultValue, min, max, comment);
+		migrate(cfg, oldName, property);
+		return property.getInt();
+	}
+
+	/**
+	 * Moves a value from the old (pre-7.1.23-patch-2) location {@code general.<oldName>}
+	 * to the current one. The old key is removed after a successful migration.
+	 */
+	private static void migrate(Configuration cfg, String oldName, Property target)
+	{
+		if (oldName == null || target.wasRead() || !cfg.hasKey(OLD_CATEGORY, oldName))
+			return;
+
+		Property old = cfg.get(OLD_CATEGORY, oldName, target.getString(), "");
+		if (old.wasRead())
+		{
+			target.set(old.getString());
+			Protection.LOGGER.info("Migrated old config key {}.{}", OLD_CATEGORY, oldName);
+		}
+		cfg.getCategory(OLD_CATEGORY).remove(oldName);
 	}
 }

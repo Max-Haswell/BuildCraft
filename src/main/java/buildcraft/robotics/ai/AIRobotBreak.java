@@ -15,6 +15,7 @@ import buildcraft.api.robots.EntityRobotBase;
 import buildcraft.core.lib.utils.BlockUtils;
 import net.minecraft.block.Block;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.WorldServer;
@@ -91,7 +92,8 @@ public class AIRobotBreak extends AIRobot
 			this.blockDamage = 0;
 
 			// TODO gamerforEA add condition [1], add EntityPlayer parameter [2]
-			if (!this.robot.fake.cantBreak(this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z) && BlockUtils.harvestBlock(this.robot.fake.get(), (WorldServer) this.robot.worldObj, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, this.robot.getHeldItem()))
+			EntityPlayer harvester = this.robot.fake.get();
+			if (harvester != null && !this.robot.fake.cantBreak(this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z) && BlockUtils.harvestBlock(harvester, (WorldServer) this.robot.worldObj, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, this.robot.getHeldItem()))
 			{
 				this.robot.worldObj.playAuxSFXAtEntity(null, 2001, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, Block.getIdFromBlock(this.block) + (this.meta << 12));
 
@@ -142,7 +144,10 @@ public class AIRobotBreak extends AIRobot
 		}
 
 		// TODO gamerforEA add EntityPlayer parameter
-		f = ForgeEventFactory.getBreakSpeed(BlockUtils.getFakePlayerWithTool(this.robot.fake.getPlayer(), (WorldServer) robot.worldObj, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, robot.getHeldItem()), block, meta, f, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z);
+		EntityPlayer breakPlayer = this.robot.fake.getPlayer();
+		if (breakPlayer == null)
+			return 0;
+		f = ForgeEventFactory.getBreakSpeed(BlockUtils.getFakePlayerWithTool(breakPlayer, (WorldServer) robot.worldObj, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, robot.getHeldItem()), block, meta, f, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z);
 		return f < 0 ? 0 : f;
 	}
 

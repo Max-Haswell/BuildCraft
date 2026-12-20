@@ -58,7 +58,7 @@ import buildcraft.core.tablet.PacketTabletMessage;
 import buildcraft.core.tablet.TabletProgramMenuFactory;
 import buildcraft.core.tablet.manager.TabletManagerClient;
 import buildcraft.core.tablet.manager.TabletManagerServer;
-import com.gamerforea.buildcraft.EventConfig;
+import com.gamerforea.buildcraft.Bootstrap;
 import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -319,7 +319,7 @@ public class BuildCraftCore extends BuildCraftMod
 		OreDictionary.registerOre("craftingTableWood", Blocks.crafting_table);
 
 		// TODO gamerforEA code start
-		EventConfig.init();
+		Bootstrap.init();
 		// TODO gamerforEA code end
 	}
 

@@ -1,5 +1,7 @@
 package buildcraft.core.lib.utils;
 
+import com.gamerforea.buildcraft.EventConfig;
+import com.gamerforea.buildcraft.Protection;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -57,10 +59,19 @@ public final class NetworkUtils
 	{
 		try
 		{
+			// TODO gamerforEA code start
+			// A dedicated server must never trust the length sent by a client: a crafted
+			// packet with a huge value used to allocate the array and kill the server.
 			int length = data.readInt();
+			if (length <= 0 || length > EventConfig.maxPacketNbtSize)
+			{
+				Protection.LOGGER.warn("Rejected NBT payload of {} bytes (limit is {}, see other.maxPacketNbtSize)", length, EventConfig.maxPacketNbtSize);
+				return null;
+			}
+			// TODO gamerforEA code end
 			byte[] compressed = new byte[length];
 			data.readBytes(compressed);
-			return CompressedStreamTools.func_152457_a(compressed, NBTSizeTracker.field_152451_a);
+			return CompressedStreamTools.func_152457_a(compressed, new NBTSizeTracker(EventConfig.maxPacketNbtSize));
 		}
 		catch (IOException e)
 		{

@@ -32,7 +32,7 @@ import buildcraft.transport.gates.GatePluggable;
 import buildcraft.transport.pluggable.PlugPluggable;
 import cofh.api.energy.IEnergyHandler;
 import com.gamerforea.buildcraft.ModUtils;
-import com.gamerforea.eventhelper.fake.FakePlayerContainer;
+import com.gamerforea.buildcraft.Protection;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -83,7 +83,7 @@ public class TileGenericPipe extends TileEntity
 	private int glassColor = -1;
 
 	// TODO gamerforEA code start
-	public final FakePlayerContainer fake = ModUtils.NEXUS_FACTORY.wrapFake(this);
+	public final Protection.FakeOwner fake = Protection.owner(this);
 	// TODO gamerforEA code end
 
 	public static class CoreState implements ISerializable

@@ -11,7 +11,7 @@ package buildcraft.core;
 import buildcraft.api.tools.IToolWrench;
 import buildcraft.core.lib.items.ItemBuildCraft;
 import buildcraft.core.lib.utils.BlockUtils;
-import com.gamerforea.eventhelper.util.EventUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.block.*;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -52,7 +52,7 @@ public class ItemWrench extends ItemBuildCraft implements IToolWrench
 	public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ)
 	{
 		// TODO gamerforEA code start
-		if (EventUtils.cantBreak(player, x, y, z))
+		if (Protection.cantBreak(player, x, y, z))
 			return false;
 		// TODO gamerforEA code end
 
@@ -80,7 +80,7 @@ public class ItemWrench extends ItemBuildCraft implements IToolWrench
 	public boolean canWrench(EntityPlayer player, int x, int y, int z)
 	{
 		// TODO gamerforEA code start
-		return !EventUtils.cantBreak(player, x, y, z);
+		return !Protection.cantBreak(player, x, y, z);
 	}
 
 	@Override
