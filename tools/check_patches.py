@@ -88,6 +88,11 @@ def main():
             if needle not in content:
                 fail('{} does not contain "{}" any more'.format(relative, needle))
 
+    # 4b. The compile-only CoFH API jar is the one file in lib/ that is not downloaded.
+    cofh = [name for name in os.listdir(os.path.join(ROOT, 'lib')) if name.startswith('CoFHAPI-')]
+    if not cofh:
+        fail('lib/CoFHAPI-*.jar is missing: BuildCraft 7.2.x no longer shades cofh.api')
+
     # 5. Owner plumbing must stay in place.
     owner_holders = [
         'buildcraft/core/lib/block/TileBuildCraft.java',
