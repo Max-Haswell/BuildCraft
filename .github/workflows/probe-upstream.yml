@@ -39,7 +39,11 @@ jobs:
       - name: Take the newest base jars
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 tools/fetch_dependencies.py --latest --line '${{ inputs.line }}'
+          LINE: ${{ inputs.line }}
+        run: |
+          line="${LINE:-^7\.}"
+          echo "probing version line: ${line}"
+          python3 tools/fetch_dependencies.py --latest --line "${line}"
 
       - name: Report what was taken
         if: always()
