@@ -11,8 +11,8 @@
 
 | # | Описание изменения | Коммит |
 |:--:|---|---|
-| 1 | В 7.2.x иконки триггеров лежат в домене `buildcraftcore` (`buildcraftcore:triggers/trigger_machine_*`), а часть аддонов до сих пор просит старый путь `buildcraft:triggers/…` — клиент писал `domain buildcraft is missing 2 textures` и показывал пустые иконки | `PENDING` |
-| 2 | В jar BuildCraft при сборке копируются те же два PNG в `assets/buildcraft/textures/items/triggers/` (сборка берёт их из стокового jar'а, дубликатов кода нет), CI проверяет наличие обеих копий и оригиналов | `PENDING` |
+| 1 | В 7.2.x иконки триггеров лежат в домене `buildcraftcore` (`buildcraftcore:triggers/trigger_machine_*`), а часть аддонов до сих пор просит старый путь `buildcraft:triggers/…` — клиент писал `domain buildcraft is missing 2 textures` и показывал пустые иконки | `2f8ff02` |
+| 2 | В jar BuildCraft при сборке копируются те же два PNG в `assets/buildcraft/textures/items/triggers/` (сборка берёт их из стокового jar'а, дубликатов кода нет), CI проверяет наличие обеих копий и оригиналов | `2f8ff02` |
 
 ## 7.2.2-3 — 2026-12-20
 
