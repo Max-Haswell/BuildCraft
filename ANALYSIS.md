@@ -279,3 +279,23 @@ grep -rn "fake\.\|getModFake\|EventUtils\.\|CURRENT_PLAYER" src --include=*.java
 `renderState`/`pluggableState` совпадают со стоковыми), `Bootstrap` сервера и клиента
 (порядок `EventConfig.init()` → `Protection.install()`, проверки EventHelper и CoFH Core),
 имена и содержимое релизных jar'ов (проверяет CI), `tools/render_release_notes.py`.
+
+### Найдено после аудита: jar'ы не проходили реобфускацию (исправлено в 7.2.2-3)
+
+Клиент и сервер падали в preInit с `java.lang.NoSuchMethodError:
+buildcraft.core.ItemWrench.setFull3D()Lnet/minecraft/item/Item;`.
+
+Причина: патч собирался обычными `JavaCompile` + `Jar`, поэтому **наши** классы попадали в
+релизный jar с именами MCP (`setFull3D`, `worldObj`), тогда как игра 1.7.10 работает с
+именами SRG (`func_77630_h`, `field_147967_...`). Стоковые классы из базового jar'а уже
+SRG, они и работали; первое же обращение к Minecraft из пропатченного класса давало
+`NoSuchMethodError`. Ошибка была во всех релизах v1–v4.
+
+Исправление:
+
+* каждый из четырёх jar'ов проходит `ReobfuscatedJar` (RFG), промежуточные сборки лежат в
+  `build/merged`, релизные — в `build/dist`;
+* rule-задачи RFG подключаются к `assembleAll` **по имени** (провайдеры rule-задач дают
+  `Could not determine the dependencies of task ':assembleAll'`);
+* в CI добавлен canary: в `ItemWrench.class` не должно быть `setFull3D` и должен быть `func_`;
+* `check_patches.py` падает, если реобфускация исчезла из `build.gradle`.
