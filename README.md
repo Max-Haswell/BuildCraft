@@ -133,6 +133,15 @@ python3 tools/check_patches.py   # быстрые статические про�
 python3 tools/render_release_notes.py --version 7.1.23-2   # посмотреть будущий текст релиза
 ```
 
+## Частые сообщения в логе
+
+| Сообщение | Кто пишет | Что делать |
+|---|---|---|
+| `Trait already registered for cofh/api/energy/IEnergyHandler` (и такие же для `net.minecraft.inventory.ISidedInventory`, `net.minecraftforge.fluids.IFluidHandler`, `buildcraft.api.power.IPowerReceptor`) | **ForgeMultipart** (`TraitRegistry`), не BuildCraft | ничего: это повторная регистрация одного и того же trait, вторая попытка игнорируется. Возникает, когда RF/жидкости для микроблоков регистрируют несколько модов сразу (CoFH, Extra Utilities, Mekanism, …) либо когда ForgeMultipart на гибридном ядре поднимается дважды |
+| `Cauldron has been detected! …` | BuildCraft (стоковый баннер) | в этой сборке баннер заменён одной строкой с названием ядра; вернуть — `other.cauldronBanner = true` |
+| `BuildCraft machine without a known owner tried to modify the world at [x, y, z]` | этот патч (`Protection`) | у машины нет владельца: поставьте её заново игроком либо включите `other.protection.denyUnattributedAction = false`, если такие машины должны работать от имени `[BuildCraft]` |
+| `BuildCraft server build (FakePlayers) requires the EventHelper mod` | этот патч (`Bootstrap`) | на сервер не поставлен EventHelper, либо вместо `-server` забыт `-client` jar |
+
 ## Известные ограничения
 
 * `networkFix` не покрывает пакеты, которые BuildCraft применяет ещё на этапе чтения
