@@ -11,7 +11,7 @@ The structure follows the other mods of the fork (see CHANGELOG.md):
     ### Проверка загрузки   - short list of what to look for in the log
 
 Usage:
-    python3 tools/render_release_notes.py --version 7.1.23-2 --output notes.md
+    python3 tools/render_release_notes.py --version 7.2.2-1 --output notes.md
 """
 import argparse
 import json
@@ -23,12 +23,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HASH_RE = re.compile(r'`([0-9a-f]{7,40})`')
 
-INTRO = """**BuildCraft-FakePlayers** — патч-форк BuildCraft 7.1.23 (Minecraft 1.7.10, Forge 10.13.4.1614)
+INTRO = """**BuildCraft-FakePlayers** — патч-форк BuildCraft {buildcraft} (Minecraft 1.7.10, Forge 10.13.4.1614)
 для гибридных серверов Cauldron / Thermos / Magma: машины действуют от лица игрока-владельца
 и стреляют настоящими Bukkit-событиями, поэтому региональная защита (WorldGuard,
 GriefPrevention) на них распространяется. Плюс набор анти-дюп / анти-краш исправлений.
 
-Версия: **{version}** · BuildCraft 7.1.23 · buildcraft-compat 7.1.7"""
+Версия: **{version}** · BuildCraft {buildcraft} · buildcraft-compat {compat}"""
 
 FILES = """### Файлы релиза
 
@@ -45,8 +45,8 @@ FILES = """### Файлы релиза
 INSTALL = """### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
-2. Удалите из `mods/` стоковые `buildcraft-7.1.23.jar` и `buildcraft-compat-7.1.7.jar`, если они стоят.
-3. На **сервер** положите в `mods/`: `EventHelper-v1.13.12.jar`,
+2. Удалите из `mods/` стоковые `buildcraft-{buildcraft}.jar` и `buildcraft-compat-{compat}.jar`, если они стоят.
+3. На **сервер** положите в `mods/`: `EventHelper-v{eventhelper}.jar`,
    `BuildCraft-FakePlayers-{version}-server.jar`, при необходимости
    `BuildCraft-Compat-FakePlayers-{version}-server.jar`.
 4. На **клиент** положите в `mods/`: `BuildCraft-FakePlayers-{version}-client.jar`,
@@ -163,10 +163,37 @@ def dependency_table():
     return '### Версии зависимостей\n\n' + '\n'.join(rows)
 
 
+def locked_versions():
+    """Versions that were actually used, from lib/versions.lock written by the fetcher."""
+    defaults = {
+        'buildcraft': '7.2.2',
+        'compat': '7.2.0',
+        'eventhelper': '1.13.12',
+        'notenoughitems': '2.9.35-GTNH',
+        'codechickencore': '1.5.3',
+    }
+    for candidate in ('lib/versions.lock', 'dist/versions.lock', 'versions.lock'):
+        path = os.path.join(ROOT, candidate)
+        if os.path.isfile(path):
+            try:
+                with open(path, encoding='utf-8') as handle:
+                    data = json.load(handle)
+            except (OSError, ValueError):
+                return defaults
+            for key, source in (('compat', 'buildcraft-compat'),) + tuple(
+                    (k, k) for k in ('buildcraft', 'eventhelper', 'notenoughitems', 'codechickencore')):
+                entry = data.get(source)
+                if entry and entry.get('version'):
+                    defaults[key] = entry['version']
+            return defaults
+    return defaults
+
+
 def render(version, repo, branch):
     summary, rows = changelog_section(version)
 
-    parts = [INTRO.format(version=version)]
+    versions = locked_versions()
+    parts = [INTRO.format(version=version, buildcraft=versions['buildcraft'], compat=versions['compat'])]
     if summary:
         parts.append('> ' + summary)
 
@@ -189,7 +216,8 @@ def render(version, repo, branch):
     if dependencies:
         parts.append(dependencies)
 
-    parts.append(INSTALL.format(version=version))
+    parts.append(INSTALL.format(version=version, buildcraft=versions['buildcraft'],
+                                 compat=versions['compat'], eventhelper=versions['eventhelper']))
     parts.append(FOOTER.format(repo=repo, branch=branch))
     return '\n\n'.join(parts) + '\n'
 
@@ -207,7 +235,7 @@ def detect_repo():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--version', required=True, help='version without the leading v, e.g. 7.1.23-2')
+    parser.add_argument('--version', required=True, help='version without the leading v, e.g. 7.2.2-1')
     parser.add_argument('--output', help='write to this file instead of stdout')
     parser.add_argument('--repo', default=None, help='repository URL used for commit links')
     parser.add_argument('--branch', default=None, help='branch used for source links')

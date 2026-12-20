@@ -4,6 +4,22 @@
 Таблицу из этого файла подставляет в текст релиза `tools/render_release_notes.py`,
 поэтому хеши коммитов здесь принято писать в обратных кавычках (`` `abc1234` ``).
 
+## 7.2.2-1 — 2026-12-20
+
+База обновлена до последних релизов GTNH: BuildCraft 7.2.2 и buildcraft-compat 7.2.0,
+плюс автоматическая проверка версий зависимостей перед каждой сборкой.
+
+| # | Описание изменения | Коммит |
+|:--:|---|---|
+| 1 | Патч собран на BuildCraft 7.2.2 и buildcraft-compat 7.2.0 (было 7.1.23 / 7.1.7) | `b07a195` |
+| 2 | `cofh.api` больше не входит в dev-jar 7.2.x: интерфейсы RF вынесены в отдельный `lib/CoFHAPI-1.7.10.jar` (только для компиляции, в рантайме их даёт CoFH Core) | `c353090` |
+| 3 | Адаптация под API 7.2.x: `BlockHatched` переведён на `getIconForPass()`, у `BlockGenericPipe` убран `canRenderInPass()` (поле `PipeRendererWorld.renderPass` удалено), `BlockUtils` больше не использует `ThreadSafeUtils.getChunk()` | `b07a195` |
+| 4 | В `BuildCraftCore` объявлены флаги `GTNH`, `alphaPassBugPresent`, `maxPaintedBlocks`, `experimentalContent`: их читают стоковые классы 7.2.x, без них был бы `NoSuchFieldError` | `ad26a8e` |
+| 5 | `NEIIntegrationBC` переписан по раскладке buildcraft-compat 7.2.0 с нашим guard'ом на пустой список входов | `c353090` |
+| 6 | EventHelper обновлён до 1.13.12, NotEnoughItems до 2.9.35-GTNH, CodeChickenCore до 1.5.3; `CodeChickenLib` убран (он входит в CodeChickenCore) | `ebaaa48` |
+| 7 | Перед каждой сборкой `tools/fetch_dependencies.py` проверяет и скачивает последние версии, пишет `lib/versions.lock`; таблица версий попадает в текст релиза и в summary прогона | `ebaaa48` |
+| 8 | Для переноса патча на новую базу добавлены `tools/port_patch.py` и диагностический workflow `Probe upstream` (компилирует патч поверх самой новой версии и показывает, что осталось поправить) | `8f5f26a` |
+
 ## 7.1.23-3 — 2026-12-20
 
 Обновление зависимостей и автоматическая проверка их версий перед каждой сборкой.

@@ -24,7 +24,7 @@ plugins {
  * Tasks: assembleAll -> build/dist/*.jar (four jars)
  */
 
-version = project.findProperty('modVersion') ?: '7.1.23-2'
+version = project.findProperty('modVersion') ?: '7.2.2-1'
 group = 'com.gamerforea.buildcraft'
 
 base {

@@ -11,7 +11,7 @@ What it does:
 2. asks the repositories for their version list (maven-metadata.xml on the GTNH nexus,
    GitHub releases for EventHelper);
 3. downloads the artifacts that are missing or outdated into lib/ with canonical names,
-   for example lib/BuildCraft-7.1.23.jar and lib/BuildCraft-7.1.23-dev.jar;
+   for example lib/BuildCraft-7.2.2.jar and lib/BuildCraft-7.2.2-dev.jar;
 4. removes superseded jars of the same artifact and any CodeChickenLib jars (the GTNH
    CodeChickenCore ships them inside its own jar);
 5. writes lib/versions.lock, which is used by tools/render_release_notes.py.
