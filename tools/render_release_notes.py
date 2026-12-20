@@ -25,13 +25,6 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HASH_RE = re.compile(r'`([0-9a-f]{7,40})`')
 
-INTRO = """**BuildCraft FakePlayers** — патч-форк BuildCraft {buildcraft} (GTNH, Minecraft 1.7.10, Forge 10.13.4.1614)
-для гибридных серверов Cauldron / Thermos / Magma: машины действуют от лица игрока-владельца
-и стреляют настоящими Bukkit-событиями, поэтому региональная защита (WorldGuard,
-GriefPrevention) на них распространяется. Плюс набор анти-дюп / анти-краш исправлений.
-
-{version_line}"""
-
 INSTALL = """### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
@@ -131,24 +124,14 @@ def locked_versions():
 
 
 def render(version, repo, branch, release=None):
-    summary, rows = changelog_section(version)
+    _, rows = changelog_section(version)
 
     versions = locked_versions()
     suffix = '-v{}'.format(release) if release else ''
     jar_bc = 'BuildCraft-v{}-GTNH{}-'.format(versions['buildcraft'], suffix)
     jar_compat = 'BuildCraft.Compat-v{}-GTNH{}-'.format(versions['compat'], suffix)
 
-    # Two numbers side by side: "v7.2.2" is the GTNH release we are based on, "v3" is ours.
-    version_line = 'Релиз: **v{}** · база GTNH: BuildCraft v{} · наш патч: {}'.format(
-        release, versions['buildcraft'], version) if release else \
-        'Версия: **{}** · BuildCraft {} · buildcraft-compat {}'.format(
-            version, versions['buildcraft'], versions['compat'])
-
-    parts = [INTRO.format(version_line=version_line, buildcraft=versions['buildcraft'],
-                          compat=versions['compat'])]
-    if summary:
-        parts.append('> ' + summary)
-
+    parts = []
     changes = ['### Внесённые изменения', '']
     if rows:
         changes.append('| # | Описание изменения | Коммит |')
