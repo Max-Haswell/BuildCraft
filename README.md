@@ -43,15 +43,18 @@
 
 ## Установка
 
-1. Удалить из `mods/` стоковые `buildcraft-7.1.23.jar` / `buildcraft-compat-7.1.7.jar`.
+1. Удалить из `mods/` стоковые `buildcraft-7.2.2.jar` / `buildcraft-compat-7.2.0.jar`.
+   База 7.2.2 требует установленный мод **CoFH Core** (`cofh.api`): в 7.1.x эти классы
+   лежали внутри BuildCraft, в 7.2.x их даёт отдельный мод. Без него мод останавливается
+   с понятным сообщением.
 2. Сервер (гибрид Cauldron/Thermos/Magma):
    * `mods/EventHelper-v1.13.12.jar` — обязателен (последний релиз форка
      `Max-Haswell/EventHelper`);
-   * `mods/BuildCraft-FakePlayers-7.1.23-X-server.jar`;
-   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.1.7-X-server.jar`.
+   * `mods/BuildCraft-FakePlayers-7.2.2-X-server.jar`;
+   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.2.2-X-server.jar`.
 3. Клиент:
-   * `mods/BuildCraft-FakePlayers-7.1.23-X-client.jar`;
-   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.1.7-X-client.jar`;
+   * `mods/BuildCraft-FakePlayers-7.2.2-X-client.jar`;
+   * при необходимости `mods/BuildCraft-Compat-FakePlayers-7.2.2-X-client.jar`;
    * EventHelper клиенту не нужен.
 4. В плагине защиты добавить «модового игрока» BuildCraft в доверенные, если на сервере
    остались машины без владельца (см. `denyUnattributedAction` ниже).

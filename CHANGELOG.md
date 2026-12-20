@@ -12,7 +12,7 @@
 | # | Описание изменения | Коммит |
 |:--:|---|---|
 | 1 | Патч собран на BuildCraft 7.2.2 и buildcraft-compat 7.2.0 (было 7.1.23 / 7.1.7) | `b07a195` |
-| 2 | `cofh.api` больше не входит в dev-jar 7.2.x: интерфейсы RF вынесены в отдельный `lib/CoFHAPI-1.7.10.jar` (только для компиляции, в рантайме их даёт CoFH Core) | `c353090` |
+| 2 | `cofh.api` больше не входит в jar 7.2.x (в 7.1.x лежал внутри BuildCraft): интерфейсы RF вынесены в отдельный `lib/CoFHAPI-1.7.10.jar` для компиляции, а на сервере теперь нужен мод **CoFH Core**. Если его нет, мод останавливается с понятным сообщением, а не с `NoClassDefFoundError` | `c353090` |
 | 3 | Адаптация под API 7.2.x: `BlockHatched` переведён на `getIconForPass()`, у `BlockGenericPipe` убран `canRenderInPass()` (поле `PipeRendererWorld.renderPass` удалено), `BlockUtils` больше не использует `ThreadSafeUtils.getChunk()` | `b07a195` |
 | 4 | В `BuildCraftCore` объявлены флаги `GTNH`, `alphaPassBugPresent`, `maxPaintedBlocks`, `experimentalContent`: их читают стоковые классы 7.2.x, без них был бы `NoSuchFieldError` | `ad26a8e` |
 | 5 | `NEIIntegrationBC` переписан по раскладке buildcraft-compat 7.2.0 с нашим guard'ом на пустой список входов | `c353090` |

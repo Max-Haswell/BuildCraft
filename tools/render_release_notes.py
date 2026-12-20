@@ -45,6 +45,8 @@ FILES = """### Файлы релиза
 INSTALL = """### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
+   База BuildCraft {buildcraft} требует установленный мод **CoFH Core** (`cofh.api`):
+   в 7.1.x эти классы лежали внутри BuildCraft, в 7.2.x их даёт отдельный мод.
 2. Удалите из `mods/` стоковые `buildcraft-{buildcraft}.jar` и `buildcraft-compat-{compat}.jar`, если они стоят.
 3. На **сервер** положите в `mods/`: `EventHelper-v{eventhelper}.jar`,
    `BuildCraft-FakePlayers-{version}-server.jar`, при необходимости

@@ -28,6 +28,25 @@ public final class Bootstrap
 	{
 	}
 
+	/**
+	 * BuildCraft 7.2.x no longer shades {@code cofh.api} into its jar (7.1.x did), so the
+	 * energy interfaces have to come from CoFH Core. Without it the first BuildCraft tile
+	 * that implements {@code IEnergyHandler} dies with a bare {@code NoClassDefFoundError}.
+	 */
+	private static void requireCoFH()
+	{
+		try
+		{
+			Class.forName("cofh.api.energy.IEnergyHandler", false, Bootstrap.class.getClassLoader());
+		}
+		catch (ClassNotFoundException ignored)
+		{
+			throw new IllegalStateException("BuildCraft 7.2.x needs the CoFH Core mod (cofh.api), "
+					+ "but it is not installed! Add CoFH Core to mods/, or use the 7.1.23 build.");
+		}
+	}
+
+
 	public static void init()
 	{
 		if (FMLCommonHandler.instance().getSide().isClient())
@@ -38,6 +57,8 @@ public final class Bootstrap
 		if (!Loader.isModLoaded(EVENT_HELPER))
 			throw new IllegalStateException("BuildCraft server build (FakePlayers) requires the " + EVENT_HELPER + " mod, "
 					+ "but it is not loaded! Install https://github.com/gamerforEA/EventHelper or use the -client build.");
+
+		requireCoFH();
 
 		EventConfig.init();
 		Protection.install(new EventHelperProtection());
