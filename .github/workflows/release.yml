@@ -61,28 +61,19 @@ jobs:
             tag="${GITHUB_REF_NAME}"
           fi
 
-          cat > notes.md <<EOF
-          BuildCraft-FakePlayers ${{ steps.version.outputs.version }} (BuildCraft 7.1.23, MC 1.7.10)
+          python3 tools/render_release_notes.py \
+            --version "${{ steps.version.outputs.version }}" \
+            --output notes.md
 
-          Two flavors of every jar:
-
-          | Jar | Side | Needs EventHelper | Region protection |
-          |---|---|---|---|
-          | BuildCraft-FakePlayers-<ver>-server.jar | hybrid server (Cauldron/Thermos/Magma) | yes | yes |
-          | BuildCraft-FakePlayers-<ver>-client.jar | client / single player | no | no (all other fixes are active) |
-          | BuildCraft-Compat-FakePlayers-<ver>-server.jar | hybrid server | yes (through BuildCraft) | yes |
-          | BuildCraft-Compat-FakePlayers-<ver>-client.jar | client | no | no |
-
-          Both jars replace the corresponding stock jar completely (assets and mcmod.info included).
-          Install: drop the jar into \`mods/\`, keep EventHelper installed on the server only.
-          EOF
+          echo "--- release notes ---"
+          head -20 notes.md
 
           if gh release view "${tag}" >/dev/null 2>&1; then
             gh release upload "${tag}" dist/*.jar dist/SHA256SUMS --clobber
             gh release edit "${tag}" --notes-file notes.md
           else
             gh release create "${tag}" dist/*.jar dist/SHA256SUMS \
-              --title "BuildCraft-FakePlayers ${tag}" \
+              --title "BuildCraft - ${tag}" \
               --notes-file notes.md \
               --target "${GITHUB_SHA}"
           fi

@@ -110,7 +110,21 @@ def main():
         if 'addCraftingRecipe' in stripped and 'quarryBlock' in stripped and not stripped.startswith('//'):
             fail('The quarry recipe came back in BuildCraftBuilders.loadRecipes()')
 
-    # 7. The patch marker bookkeeping should not shrink (guards against accidental reverts).
+    # 7. Every version is expected to be described in CHANGELOG.md (the release body is
+    # rendered from it by tools/render_release_notes.py).
+    properties = read(os.path.join(ROOT, 'gradle.properties'))
+    match = re.search(r'^modVersion=(.+)$', properties, re.M)
+    if not match:
+        fail('gradle.properties has no modVersion')
+    else:
+        version = match.group(1).strip()
+        changelog = os.path.join(ROOT, 'CHANGELOG.md')
+        if not os.path.isfile(changelog):
+            fail('CHANGELOG.md is missing')
+        elif not re.search(r'^##\s+' + re.escape(version) + r'\b', read(changelog), re.M):
+            fail('CHANGELOG.md has no section for version ' + version)
+
+    # 8. The patch marker bookkeeping should not shrink (guards against accidental reverts).
     markers = 0
     for path in java_files(COMMON):
         markers += read(path).count('TODO gamerforEA')

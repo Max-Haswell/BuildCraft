@@ -122,7 +122,15 @@ python3 tools/check_patches.py   # быстрые статические про�
   Actions (nightly pre-release отключён).
 * `.github/workflows/release.yml` — обычный релиз: пуш тега `v*` либо ручной запуск
   (`gh workflow run release.yml -f version=7.1.23-2`); собирает те же jar'ы и публикует
-  их в релизе `v<версия>`.
+  их в релизе `BuildCraft - v<версия>`.
+* Текст релиза не пишется руками: `tools/render_release_notes.py` собирает его из
+  `CHANGELOG.md` (секция нужной версии + таблица изменений со ссылками на коммиты),
+  таблицы файлов, инструкции по установке и списка проверок после запуска.
+  `tools/check_patches.py` падает, если для текущего `modVersion` нет секции в `CHANGELOG.md`.
+
+```bash
+python3 tools/render_release_notes.py --version 7.1.23-2   # посмотреть будущий текст релиза
+```
 
 ## Известные ограничения
 

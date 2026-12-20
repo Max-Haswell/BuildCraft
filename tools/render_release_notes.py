@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""
+Renders the GitHub release body for BuildCraft-FakePlayers.
+
+The structure follows the other mods of the fork (see CHANGELOG.md):
+
+    <intro>
+    ### Файлы релиза      - table with the four jars
+    ### Внесённые изменения - table taken from CHANGELOG.md for this version
+    ### Установка          - numbered steps
+    ### Проверка загрузки   - short list of what to look for in the log
+
+Usage:
+    python3 tools/render_release_notes.py --version 7.1.23-2 --output notes.md
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HASH_RE = re.compile(r'`([0-9a-f]{7,40})`')
+
+INTRO = """**BuildCraft-FakePlayers** — патч-форк BuildCraft 7.1.23 (Minecraft 1.7.10, Forge 10.13.4.1614)
+для гибридных серверов Cauldron / Thermos / Magma: машины действуют от лица игрока-владельца
+и стреляют настоящими Bukkit-событиями, поэтому региональная защита (WorldGuard,
+GriefPrevention) на них распространяется. Плюс набор анти-дюп / анти-краш исправлений.
+
+Версия: **{version}** · BuildCraft 7.1.23 · buildcraft-compat 7.1.7"""
+
+FILES = """### Файлы релиза
+
+| Файл | Куда ставить | EventHelper | Защита регионов |
+|---|---|---|---|
+| `BuildCraft-FakePlayers-{version}-server.jar` | гибридный сервер | **нужен** | да |
+| `BuildCraft-FakePlayers-{version}-client.jar` | клиент, одиночная игра | не нужен | нет (остальные исправления работают) |
+| `BuildCraft-Compat-FakePlayers-{version}-server.jar` | гибридный сервер | через BuildCraft | да |
+| `BuildCraft-Compat-FakePlayers-{version}-client.jar` | клиент | не нужен | нет |
+
+Каждый jar — **полная замена** соответствующего стокового jar (внутри ассеты, `mcmod.info`
+и все остальные классы), ставить поверх ничего не нужно."""
+
+INSTALL = """### Установка
+
+1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует 10.13.4.1614).
+2. Удалите из `mods/` стоковые `buildcraft-7.1.23.jar` и `buildcraft-compat-7.1.7.jar`, если они стоят.
+3. На **сервер** положите в `mods/`: `EventHelper-1.7.10-1.11.jar`,
+   `BuildCraft-FakePlayers-{version}-server.jar`, при необходимости
+   `BuildCraft-Compat-FakePlayers-{version}-server.jar`.
+4. На **клиент** положите в `mods/`: `BuildCraft-FakePlayers-{version}-client.jar`,
+   при необходимости `BuildCraft-Compat-FakePlayers-{version}-client.jar`.
+   EventHelper клиентской сборке не нужен.
+5. Не смешивайте сборки: серверный jar на клиенте и клиентский на сервере намеренно
+   останавливают загрузку с понятным сообщением.
+6. Настройки — `config/Events/BuildCraft.cfg`; ключи из старой секции `general`
+   переносятся автоматически при первом запуске.
+
+### Проверка после запуска
+
+* в логе сервера есть строка `BuildCraft server flavor enabled: region protection through EventHelper`;
+* в логе клиента нет упоминаний EventHelper;
+* `NetworkUtils` не пишет предупреждений о превышении `other.maxPacketNbtSize`."""
+
+FOOTER = """### Контрольные суммы
+
+Файл `SHA256SUMS` приложен к релизу — проверка: `sha256sum -c SHA256SUMS`.
+
+Подробности: [`README.md`]({repo}/blob/{branch}/README.md) (конфиг, ограничения) и
+[`ANALYSIS.md`]({repo}/blob/{branch}/ANALYSIS.md) (исходный аудит).
+Полный список изменений по версиям: [`CHANGELOG.md`]({repo}/blob/{branch}/CHANGELOG.md)."""
+
+
+def read(path):
+    with open(path, encoding='utf-8') as handle:
+        return handle.read()
+
+
+def changelog_section(version):
+    """Returns (summary, table rows) of the "## <version>" section of CHANGELOG.md."""
+    path = os.path.join(ROOT, 'CHANGELOG.md')
+    if not os.path.isfile(path):
+        return '', []
+
+    lines = read(path).splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        match = re.match(r'^##\s+(\S+)', line)
+        if match and match.group(1) == version:
+            start = index + 1
+            break
+    if start is None:
+        return '', []
+
+    section = []
+    for line in lines[start:]:
+        if line.startswith('## '):
+            break
+        section.append(line)
+
+    summary_lines, rows = [], []
+    for line in section:
+        stripped = line.strip()
+        if stripped.startswith('|'):
+            # Pipes inside a cell are written as \| in CHANGELOG.md (GitHub tables need that),
+            # so split on the unescaped ones only and keep the escape in the output.
+            cells = [cell.strip() for cell in re.split(r'(?<!\\)\|', stripped.strip('|'))]
+            if not cells or not cells[0].isdigit():
+                continue
+            rows.append(cells)
+        elif rows:
+            continue
+        elif stripped:
+            summary_lines.append(stripped)
+
+    return ' '.join(summary_lines), rows
+
+
+def link_commits(cell, repo):
+    def replace(match):
+        sha = match.group(1)
+        return '[`{0}`]({1}/commit/{0})'.format(sha, repo)
+
+    return HASH_RE.sub(replace, cell)
+
+
+def render(version, repo, branch):
+    summary, rows = changelog_section(version)
+
+    parts = [INTRO.format(version=version)]
+    if summary:
+        parts.append('> ' + summary)
+
+    parts.append(FILES.format(version=version))
+
+    changes = ['### Внесённые изменения', '']
+    if rows:
+        changes.append('| # | Описание изменения | Коммит |')
+        changes.append('|:--:|---|---|')
+        for cells in rows:
+            number = cells[0]
+            description = cells[1] if len(cells) > 1 else ''
+            commits = link_commits(cells[2], repo) if len(cells) > 2 else ''
+            changes.append('| {} | {} | {} |'.format(number, description, commits))
+    else:
+        changes.append('В `CHANGELOG.md` нет секции для версии `{}`.'.format(version))
+    parts.append('\n'.join(changes))
+
+    parts.append(INSTALL.format(version=version))
+    parts.append(FOOTER.format(repo=repo, branch=branch))
+    return '\n\n'.join(parts) + '\n'
+
+
+def detect_repo():
+    if os.environ.get('GITHUB_REPOSITORY'):
+        return 'https://github.com/' + os.environ['GITHUB_REPOSITORY']
+    try:
+        url = subprocess.check_output(['git', 'remote', 'get-url', 'origin'], cwd=ROOT, text=True).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return 'https://github.com/Max-Haswell/BuildCraft'
+    match = re.search(r'github\.com[:/](.+?)(?:\.git)?$', url)
+    return 'https://github.com/' + match.group(1) if match else url
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', required=True, help='version without the leading v, e.g. 7.1.23-2')
+    parser.add_argument('--output', help='write to this file instead of stdout')
+    parser.add_argument('--repo', default=None, help='repository URL used for commit links')
+    parser.add_argument('--branch', default=None, help='branch used for source links')
+    args = parser.parse_args()
+
+    repo = (args.repo or detect_repo()).rstrip('/')
+    branch = args.branch or os.environ.get('GITHUB_REF_NAME') or 'arena/30280bb6-buildcraft'
+    notes = render(args.version, repo, branch)
+
+    if args.output:
+        with open(args.output, 'w', encoding='utf-8') as handle:
+            handle.write(notes)
+        print('Wrote ' + args.output)
+    else:
+        sys.stdout.write(notes)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
