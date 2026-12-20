@@ -76,16 +76,6 @@ def libraries = files(
 
 def eventHelper = files('lib/EventHelper-1.7.10-1.11-dev.jar')
 
-// Temporary CI diagnostics: prints what actually ends up on the compile classpath.
-tasks.register('buildDiagnostics') {
-	group = 'help'
-	doLast {
-		println "DIAG mcVersion=${minecraft.mcVersion.get()} applyMcDeps=${minecraft.applyMcDependencies.get()}"
-		println "DIAG mainCp=${sourceSets.main.compileClasspath.files.collect { it.name }.sort().join('|')}"
-		println "DIAG compileServer=${tasks.named('compileServer').get().classpath.files.collect { it.name }.sort().join('|')}"
-	}
-}
-
 def compileFlavor = { String flavor ->
 	tasks.register("compile${flavor.capitalize()}", JavaCompile) {
 		group = 'build'

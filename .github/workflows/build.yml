@@ -46,7 +46,6 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          gradle --no-daemon --console=plain buildDiagnostics 2>&1 | tee gradle-build.log
           gradle --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee -a gradle-build.log
           status=${PIPESTATUS[0]}
           echo "status=${status}" >> "$GITHUB_OUTPUT"
@@ -95,6 +94,74 @@ jobs:
           cp build/dist/*.jar dist/
           cd dist && sha256sum *.jar > SHA256SUMS
           ls -l
+
+      - name: Verify flavor contents
+        run: |
+          python3 - <<'PY'
+          import glob, sys, zipfile
+
+          PROBLEMS = []
+          EH_PACKAGE = b'com/gamerforea/eventhelper'
+
+          def classes(z):
+              return [n for n in z.namelist() if n.endswith('.class')]
+
+          jars = sorted(glob.glob('build/dist/*.jar'))
+          if len(jars) != 4:
+              PROBLEMS.append('expected 4 jars, found %d: %s' % (len(jars), jars))
+
+          for jar in jars:
+              server = jar.endswith('-server.jar')
+              compat = 'Compat' in jar
+              with zipfile.ZipFile(jar) as z:
+                  names = set(z.namelist())
+                  print('== %s (%d entries)' % (jar, len(names)))
+
+                  required = ['com/gamerforea/buildcraft/Protection.class',
+                              'com/gamerforea/buildcraft/EventConfig.class',
+                              'com/gamerforea/buildcraft/ItemBlockList.class',
+                              'com/gamerforea/buildcraft/ModUtils.class',
+                              'mcmod.info']
+                  if compat:
+                      required += ['buildcraft/compat/nei/NEIIntegrationBC.class',
+                                   'buildcraft/compat/CompatModuleManager.class']
+                  else:
+                      required += ['buildcraft/BuildCraftCore.class',
+                                   'buildcraft/factory/TilePump.class',
+                                   'buildcraft/robotics/ai/AIRobotBreak.class']
+                  for name in required:
+                      if name not in names:
+                          PROBLEMS.append('%s: missing %s' % (jar, name))
+
+                  if not compat and not any(n.startswith('assets/') for n in names):
+                      PROBLEMS.append('%s: assets are gone' % jar)
+
+                  eh_classes = [n for n in names if 'EventHelperProtection' in n]
+                  if server:
+                      if 'com/gamerforea/buildcraft/EventHelperProtection.class' not in names:
+                          PROBLEMS.append('%s: server jar without EventHelperProtection' % jar)
+                  else:
+                      if eh_classes:
+                          PROBLEMS.append('%s: client jar ships %s' % (jar, eh_classes))
+                      for name in classes(z):
+                          if not any(marker in name for marker in ('Bootstrap', 'Protection')):
+                              continue
+                          data = z.read(name)
+                          if EH_PACKAGE in data:
+                              PROBLEMS.append('%s: %s references EventHelper' % (jar, name))
+
+                  if not server:
+                      for name in classes(z):
+                          if EH_PACKAGE in z.read(name):
+                              PROBLEMS.append('%s: %s references EventHelper' % (jar, name))
+                              break
+
+          if PROBLEMS:
+              for problem in PROBLEMS:
+                  print('::error::' + problem)
+              sys.exit(1)
+          print('All four jars contain the expected classes for their flavor.')
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
