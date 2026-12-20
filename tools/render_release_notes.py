@@ -28,7 +28,7 @@ INTRO = """**BuildCraft-FakePlayers** — патч-форк BuildCraft {buildcra
 и стреляют настоящими Bukkit-событиями, поэтому региональная защита (WorldGuard,
 GriefPrevention) на них распространяется. Плюс набор анти-дюп / анти-краш исправлений.
 
-Версия: **{version}** · BuildCraft {buildcraft} · buildcraft-compat {compat}"""
+{version_line}"""
 
 FILES = """### Файлы релиза
 
@@ -191,11 +191,19 @@ def locked_versions():
     return defaults
 
 
-def render(version, repo, branch):
+def render(version, repo, branch, release=None):
     summary, rows = changelog_section(version)
 
     versions = locked_versions()
-    parts = [INTRO.format(version=version, buildcraft=versions['buildcraft'], compat=versions['compat'])]
+    # Releases are numbered separately from the mod version: the fork counts them as
+    # "BuildCraft - v1", "BuildCraft - v2", ... while the jars keep the mod version.
+    version_line = 'Версия: **{}** · BuildCraft {} · buildcraft-compat {}'.format(
+        version, versions['buildcraft'], versions['compat'])
+    if release:
+        version_line = 'Релиз: **v{}** · {}'.format(release, version_line)
+
+    parts = [INTRO.format(version_line=version_line, buildcraft=versions['buildcraft'],
+                          compat=versions['compat'])]
     if summary:
         parts.append('> ' + summary)
 
@@ -238,6 +246,7 @@ def detect_repo():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--version', required=True, help='version without the leading v, e.g. 7.2.2-1')
+    parser.add_argument('--release', default=None, help='running release number, e.g. 3 for v3')
     parser.add_argument('--output', help='write to this file instead of stdout')
     parser.add_argument('--repo', default=None, help='repository URL used for commit links')
     parser.add_argument('--branch', default=None, help='branch used for source links')
@@ -245,7 +254,7 @@ def main():
 
     repo = (args.repo or detect_repo()).rstrip('/')
     branch = args.branch or os.environ.get('GITHUB_REF_NAME') or 'arena/30280bb6-buildcraft'
-    notes = render(args.version, repo, branch)
+    notes = render(args.version, repo, branch, release=args.release)
 
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as handle:

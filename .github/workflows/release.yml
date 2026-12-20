@@ -35,34 +35,54 @@ jobs:
           name: fakeplayers-jars
           path: dist
 
-      - name: Resolve version
+      # Two independent numbers:
+      #   * the mod version (7.2.2-1) names the jars and the CHANGELOG section;
+      #   * the release number is a running counter, releases are titled "BuildCraft - vN"
+      #     and tagged "vN" (v1, v2, v3, ... for the whole history of this fork).
+      - name: Resolve version and release number
         id: version
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+
           if [ -n "${INPUT_VERSION:-}" ]; then
             version="${INPUT_VERSION}"
-          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            version="${GITHUB_REF_NAME#v}"
           else
             version="$(grep -E '^modVersion=' gradle.properties | cut -d= -f2)"
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+          # keep the number when a release tag is pushed by hand
+          if [[ "${GITHUB_REF}" == refs/tags/* ]] && [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+$ ]]; then
+            number="${GITHUB_REF_NAME#v}"
+          else
+            last="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+              -q '[.[].tag_name] | map(select(test("^v[0-9]+$"))) | map(ltrimstr("v") | tonumber) | max // 0')"
+            number=$(( last + 1 ))
+          fi
+
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${number}" >> "$GITHUB_OUTPUT"
+          echo "mod version: ${version}, release: v${number}"
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="v${{ steps.version.outputs.version }}"
+          tag="v${{ steps.version.outputs.number }}"
+          title="BuildCraft - v${{ steps.version.outputs.number }}"
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             tag="${GITHUB_REF_NAME}"
+            title="BuildCraft - ${tag}"
           fi
 
           python3 tools/render_release_notes.py \
             --version "${{ steps.version.outputs.version }}" \
+            --release "${{ steps.version.outputs.number }}" \
             --output notes.md
 
           echo "--- release notes ---"
@@ -70,10 +90,10 @@ jobs:
 
           if gh release view "${tag}" >/dev/null 2>&1; then
             gh release upload "${tag}" dist/*.jar dist/SHA256SUMS --clobber
-            gh release edit "${tag}" --notes-file notes.md
+            gh release edit "${tag}" --title "${title}" --notes-file notes.md
           else
             gh release create "${tag}" dist/*.jar dist/SHA256SUMS \
-              --title "BuildCraft - ${tag}" \
+              --title "${title}" \
               --notes-file notes.md \
               --target "${GITHUB_SHA}"
           fi
