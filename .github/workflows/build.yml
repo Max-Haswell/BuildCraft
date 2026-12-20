@@ -46,6 +46,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/fetch_dependencies.py
 
+      - name: Report dependency versions
+        if: always()
+        run: python3 tools/report_dependencies.py
+
       - name: Build all four release jars
         id: gradle
         continue-on-error: true
