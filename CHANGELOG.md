@@ -12,9 +12,9 @@
 
 | # | Описание изменения | Коммит |
 |:--:|---|---|
-| 1 | Все четыре релизных jar'а теперь проходят реобфускацию MCP → SRG (`ReobfuscatedJar` из RFG); собранные классы сначала кладутся в `build/merged`, готовые jar'ы — в `build/dist` | `PENDING` |
-| 2 | Причина падения `ItemWrench.<init> → Item.setFull3D()`: без реобфускации каждое обращение к Minecraft из пропатченного класса даёт `NoSuchMethodError` в preInit — и на клиенте, и на сервере | `PENDING` |
-| 3 | CI проверяет, что в jar'ах нет MCP-имён и есть SRG-имена (`setFull3D` отсутствует, `func_*` присутствует), а `check_patches.py` падает, если из `build.gradle` пропала реобфускация | `PENDING` |
+| 1 | Все четыре релизных jar'а теперь проходят реобфускацию MCP → SRG (`ReobfuscatedJar` из RFG); собранные классы сначала кладутся в `build/merged`, готовые jar'ы — в `build/dist` | `60a186d` |
+| 2 | Причина падения `ItemWrench.<init> → Item.setFull3D()`: без реобфускации каждое обращение к Minecraft из пропатченного класса даёт `NoSuchMethodError` в preInit — и на клиенте, и на сервере | `60a186d` |
+| 3 | CI проверяет, что в jar'ах нет MCP-имён и есть SRG-имена (`setFull3D` отсутствует, `func_*` присутствует), а `check_patches.py` падает, если из `build.gradle` пропала реобфускация | `e86a2a4` |
 
 ## 7.2.2-2 — 2026-12-20
 
