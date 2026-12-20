@@ -148,7 +148,7 @@ public final class EventConfig
 
 	private static int readInt(Configuration cfg, String category, String name, String comment, int defaultValue, int min, int max, String oldName)
 	{
-		Property property = cfg.get(category, name, defaultValue, min, max, comment);
+		Property property = cfg.get(category, name, defaultValue, comment, min, max);
 		migrate(cfg, oldName, property);
 		return property.getInt();
 	}
