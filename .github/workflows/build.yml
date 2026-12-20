@@ -42,7 +42,36 @@ jobs:
           gradle-version: '8.8'
 
       - name: Build all four release jars
-        run: gradle --no-daemon --stacktrace assembleAll printVersion
+        id: gradle
+        continue-on-error: true
+        run: |
+          set +e
+          gradle --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee gradle-build.log
+          status=${PIPESTATUS[0]}
+          echo "status=${status}" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Report build errors
+        if: always()
+        run: |
+          if [ "${{ steps.gradle.outputs.status }}" = "0" ]; then
+            exit 0
+          fi
+          python3 - <<'PY'
+          import re
+          lines = open('gradle-build.log', encoding='utf-8', errors='replace').read().splitlines()
+          keep = []
+          for i, line in enumerate(lines):
+              if re.search(r'What went wrong|FAILURE:|Caused by:|Could not|error:|A problem occurred|> Could not|Unsupported|Cannot|No matching', line):
+                  keep.append(line.strip())
+          for line in keep[:15]:
+              print('::error::' + line.replace('%', '%25').replace('\r', ' ')[:900])
+          print('### Build failed')
+          print('```')
+          print('\n'.join(lines[-60:]))
+          print('```')
+          PY
+          exit 1
 
       - name: Collect artifacts
         run: |

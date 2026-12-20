@@ -4,8 +4,8 @@ import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
-	id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
 	id 'java'
+	id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
 }
 
 /*
