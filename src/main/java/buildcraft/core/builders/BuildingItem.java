@@ -189,7 +189,9 @@ public class BuildingItem implements IBuildingItem, ISerializable
 			int originY = MathHelper.floor_double(this.origin.y);
 			int originZ = MathHelper.floor_double(this.origin.z);
 			TileEntity originTile = this.context.world().getTileEntity(originX, originY, originZ);
-			EntityPlayer player = originTile instanceof TileBuildCraft ? ((TileBuildCraft) originTile).fake.get() : null;
+			// ownerPlayer() returns null when the owner is unknown, so the nested checks deny
+			// the action instead of running as the trusted [BuildCraft] fake player
+			EntityPlayer player = originTile instanceof TileBuildCraft ? ModUtils.ownerPlayer(((TileBuildCraft) originTile).fake) : null;
 
 			boolean success;
 			EntityPlayer prevPlayer = ModUtils.CURRENT_PLAYER.get();

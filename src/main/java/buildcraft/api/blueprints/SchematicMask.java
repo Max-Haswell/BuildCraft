@@ -60,11 +60,13 @@ public class SchematicMask extends SchematicBlockBase
 			int zz = z + dir.offsetZ;
 
 			// TODO gamerforEA code start
+			// The player that triggered the blueprint is used when it is known; with no known
+			// player the check gets null and denies the action (other.protection.denyUnattributedAction).
+			// Substituting the generic [BuildCraft] fake player here would bypass region
+			// protection, because protection plugins trust that player.
 			EntityPlayer currentPlayer = ModUtils.CURRENT_PLAYER.get();
 
-			if (currentPlayer == null)
-				currentPlayer = ModUtils.getModFake(context.world());
-			else
+			if (currentPlayer != null)
 				player = currentPlayer;
 
 			if (Protection.cantBreak(currentPlayer, xx, yy, zz))

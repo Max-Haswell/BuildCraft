@@ -13,6 +13,7 @@ import buildcraft.api.core.BlockIndex;
 import buildcraft.api.robots.AIRobot;
 import buildcraft.api.robots.EntityRobotBase;
 import buildcraft.core.lib.utils.BlockUtils;
+import com.gamerforea.buildcraft.ModUtils;
 import net.minecraft.block.Block;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
@@ -92,7 +93,9 @@ public class AIRobotBreak extends AIRobot
 			this.blockDamage = 0;
 
 			// TODO gamerforEA add condition [1], add EntityPlayer parameter [2]
-			EntityPlayer harvester = this.robot.fake.get();
+			// ownerPlayer() is null when the owner is unknown, so the robot stops instead of
+			// harvesting as the trusted [BuildCraft] fake player
+			EntityPlayer harvester = ModUtils.ownerPlayer(this.robot.fake);
 			if (harvester != null && !this.robot.fake.cantBreak(this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z) && BlockUtils.harvestBlock(harvester, (WorldServer) this.robot.worldObj, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, this.robot.getHeldItem()))
 			{
 				this.robot.worldObj.playAuxSFXAtEntity(null, 2001, this.blockToBreak.x, this.blockToBreak.y, this.blockToBreak.z, Block.getIdFromBlock(this.block) + (this.meta << 12));

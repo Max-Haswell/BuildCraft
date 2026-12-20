@@ -102,7 +102,7 @@ public class BlockMiner
 			MinecraftForge.EVENT_BUS.post(breakEvent);
 
 			if (!breakEvent.isCanceled()) */
-			boolean denied = this.owner instanceof TileBuildCraft ? ((TileBuildCraft) this.owner).fake.cantBreak(this.x, this.y, this.z) : Protection.cantBreak(ModUtils.getModFake(this.world), this.x, this.y, this.z);
+			boolean denied = this.owner instanceof TileBuildCraft ? ((TileBuildCraft) this.owner).fake.cantBreak(this.x, this.y, this.z) : Protection.cantBreak(null, this.x, this.y, this.z);
 			if (!denied)
 			// TODO gamerforEA code end
 			{

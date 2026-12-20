@@ -197,8 +197,7 @@ public class BptBuilderBlueprint extends BptBuilderBase
 				{
 					// TODO gamerforEA code start
 					EntityPlayer deployer = ModUtils.CURRENT_PLAYER.get();
-					if (deployer == null)
-						deployer = ModUtils.getModFake(this.context.world());
+					// No fake player fallback: null means "no known owner" and denies the action
 					if (Protection.cantBreak(deployer, b.x, b.y, b.z))
 						continue;
 					// TODO gamerforEA code end
@@ -429,7 +428,7 @@ public class BptBuilderBlueprint extends BptBuilderBase
 				else if (slot.mode == Mode.ClearIfInvalid)
 				{
 					// TODO gamerforEA condition replace, old code: isBlockBreakCanceled(world, slot.x, slot.y, slot.z)
-					if (BuildCraftAPI.isSoftBlock(world, slot.x, slot.y, slot.z) || (builder != null ? builder.fake.cantBreak(slot.x, slot.y, slot.z) : Protection.cantBreak(ModUtils.getModFake(world), slot.x, slot.y, slot.z)))
+					if (BuildCraftAPI.isSoftBlock(world, slot.x, slot.y, slot.z) || (builder != null ? builder.fake.cantBreak(slot.x, slot.y, slot.z) : Protection.cantBreak(null, slot.x, slot.y, slot.z)))
 					// TODO gamerforEA code end
 					{
 						this.iterator.remove();

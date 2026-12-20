@@ -21,6 +21,7 @@ import buildcraft.core.lib.utils.CraftingUtils;
 import buildcraft.core.lib.utils.Utils;
 import buildcraft.core.proxy.CoreProxy;
 import com.gamerforea.buildcraft.EventConfig;
+import com.gamerforea.buildcraft.ModUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.*;
 import net.minecraft.item.ItemStack;
@@ -210,7 +211,7 @@ public class TileAutoWorkbench extends TileBuildCraft
 	{
 		// TODO gamerforEA code start
 		// Craft as the owner of the workbench instead of the generic BuildCraft fake player
-		EntityPlayer owner = this.fake.get();
+		EntityPlayer owner = ModUtils.ownerPlayer(this.fake);
 		if (owner != null)
 			return new WeakReference<>(owner);
 		// TODO gamerforEA code end

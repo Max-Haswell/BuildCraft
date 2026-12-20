@@ -128,7 +128,8 @@ public abstract class BptBuilderBase implements IAreaProvider
 			int xCoord = MathHelper.floor_double(destination.x);
 			int yCoord = MathHelper.floor_double(destination.y);
 			int zCoord = MathHelper.floor_double(destination.z);
-			boolean denied = builder instanceof TileBuildCraft ? ((TileBuildCraft) builder).fake.cantBreak(xCoord, yCoord, zCoord) : Protection.cantBreak(ModUtils.getModFake(world), xCoord, yCoord, zCoord);
+			// No fake player fallback: with no known builder the check gets null and denies the action
+			boolean denied = builder instanceof TileBuildCraft ? ((TileBuildCraft) builder).fake.cantBreak(xCoord, yCoord, zCoord) : Protection.cantBreak(null, xCoord, yCoord, zCoord);
 			if (denied)
 				return false;
 			// TODO gamerforEA code end

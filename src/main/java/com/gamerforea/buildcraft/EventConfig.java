@@ -15,6 +15,7 @@ import net.minecraftforge.common.config.Property;
 
 import java.io.File;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -38,7 +39,9 @@ public final class EventConfig
 	private static final String CATEGORY_PERFORMANCE = "performance";
 	private static final String OLD_CATEGORY = Configuration.CATEGORY_GENERAL;
 
-	private static final List<String> DEFAULT_AUTO_CRAFT_BLACKLIST = Arrays.asList("minecraft:bedrock", "modid:block_name@meta");
+	// No sample entry here: the file is generated with comments, and a placeholder such as
+	// "modid:block_name@meta" only produced a "not found" warning on every server start.
+	private static final List<String> DEFAULT_AUTO_CRAFT_BLACKLIST = Collections.singletonList("minecraft:bedrock");
 
 	public static final ItemBlockList autoCraftBlackList = new ItemBlockList();
 	public static final Set<String> builderNbtTagBlackList = Sets.newHashSet();

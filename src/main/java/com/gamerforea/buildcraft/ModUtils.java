@@ -97,10 +97,36 @@ public final class ModUtils
 		}
 	}
 
+	/**
+	 * The generic {@code [BuildCraft]} fake player of the given world.
+	 * <p>
+	 * <b>Never</b> use it as the player of a protection check: protection plugins trust this
+	 * player (that is the very problem this patch solves), so the check would always pass.
+	 * Pass {@code null} instead — {@link Protection#cantBreak(EntityPlayer, int, int, int)}
+	 * then denies the action through {@code other.protection.denyUnattributedAction}.
+	 */
 	@Nullable
 	public static EntityPlayer getModFake(World world)
 	{
 		return Protection.modFake(world);
+	}
+
+	/**
+	 * Player that may act on behalf of the machine, or {@code null} if the owner is unknown.
+	 * <p>
+	 * {@link Protection.FakeOwner#get()} never returns {@code null} on the server flavor: it
+	 * silently falls back to the generic {@code [BuildCraft]} fake player. Protection plugins
+	 * whitelist that player, so performing an action as it would bypass region protection.
+	 * Every place that used to call {@code fake.get()} directly must go through this helper
+	 * instead; the client flavor is unaffected (it has no owner at all and keeps the stock
+	 * fallback path).
+	 */
+	@Nullable
+	public static EntityPlayer ownerPlayer(Protection.FakeOwner fake)
+	{
+		if (Protection.enabled() && !fake.hasOwner())
+			return null;
+		return fake.get();
 	}
 
 	/**
@@ -110,6 +136,11 @@ public final class ModUtils
 	 * the tag) item compounds are now dropped completely: an emptied compound is resolved
 	 * to {@code null} by {@code ItemStack.loadItemStackFromNBT}, while the old "zeroed"
 	 * tags produced warnings and broken stacks in some mods.
+	 * <p>
+	 * Item stacks stored directly in a compound (e.g. {@code Item}, {@code Stack}) are
+	 * removed from it, stacks stored inside a list (e.g. {@code Items} of a chest) are
+	 * emptied in place — removing list entries would shift the slot indices other mods
+	 * rely on.
 	 */
 	public static void removeItems(@Nullable NBTBase currentNbt)
 	{

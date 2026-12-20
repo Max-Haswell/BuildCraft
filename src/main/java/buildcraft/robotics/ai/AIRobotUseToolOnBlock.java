@@ -12,8 +12,9 @@ import buildcraft.api.core.BlockIndex;
 import buildcraft.api.robots.AIRobot;
 import buildcraft.api.robots.EntityRobotBase;
 import buildcraft.core.lib.utils.BlockUtils;
-import com.gamerforea.buildcraft.Protection;
 import buildcraft.core.proxy.CoreProxy;
+import com.gamerforea.buildcraft.ModUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -57,12 +58,19 @@ public class AIRobotUseToolOnBlock extends AIRobot
 			// TODO gamerforEA code start
 			// The action itself is now performed by the owner of the robot (not by the
 			// generic BuildCraft fake player) and is checked with PlayerInteractEvent.
-			EntityPlayer player = this.robot.fake.get();
-			if (player == null)
-				player = CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.robot.worldObj).get();
+			EntityPlayer player = ModUtils.ownerPlayer(this.robot.fake);
+			boolean denied;
+			if (player == null && Protection.enabled())
+				// fail-closed: a robot without a known owner must not act as [BuildCraft]
+				denied = true;
+			else
+			{
+				if (player == null)
+					player = CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.robot.worldObj).get();
 
-			boolean denied = this.robot.fake.cantBreak(this.useToBlock.x, this.useToBlock.y, this.useToBlock.z)
-					|| Protection.cantInteract(player, stack, this.useToBlock.x, this.useToBlock.y, this.useToBlock.z, ForgeDirection.UP);
+				denied = this.robot.fake.cantBreak(this.useToBlock.x, this.useToBlock.y, this.useToBlock.z)
+						|| Protection.cantInteract(player, stack, this.useToBlock.x, this.useToBlock.y, this.useToBlock.z, ForgeDirection.UP);
+			}
 			// TODO gamerforEA code end
 			if (!denied && BlockUtils.useItemOnBlock(this.robot.worldObj, player, stack, this.useToBlock.x, this.useToBlock.y, this.useToBlock.z, ForgeDirection.UP))
 			{

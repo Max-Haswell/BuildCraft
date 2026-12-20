@@ -51,31 +51,49 @@ public final class NetworkUtils
 		}
 		catch (IOException e)
 		{
-			e.printStackTrace();
+			Protection.LOGGER.warn("Could not compress NBT payload, the packet is skipped", e);
 		}
 	}
 
 	public static NBTTagCompound readNBT(ByteBuf data)
 	{
+		// TODO gamerforEA code start
+		// A dedicated server must never trust the length sent by a client: a crafted packet
+		// with a huge value used to allocate the array and kill the server, and a truncated
+		// packet used to throw IndexOutOfBoundsException out of the network handler.
+		if (data.readableBytes() < 4)
+		{
+			Protection.LOGGER.warn("Rejected NBT payload: packet is too short");
+			return null;
+		}
+
+		int length = data.readInt();
+		if (length <= 0 || length > EventConfig.maxPacketNbtSize)
+		{
+			Protection.LOGGER.warn("Rejected NBT payload of {} bytes (limit is {}, see other.maxPacketNbtSize)", length, EventConfig.maxPacketNbtSize);
+			return null;
+		}
+		if (data.readableBytes() < length)
+		{
+			Protection.LOGGER.warn("Rejected NBT payload: {} bytes declared, {} bytes received", length, data.readableBytes());
+			return null;
+		}
+		// TODO gamerforEA code end
 		try
 		{
-			// TODO gamerforEA code start
-			// A dedicated server must never trust the length sent by a client: a crafted
-			// packet with a huge value used to allocate the array and kill the server.
-			int length = data.readInt();
-			if (length <= 0 || length > EventConfig.maxPacketNbtSize)
-			{
-				Protection.LOGGER.warn("Rejected NBT payload of {} bytes (limit is {}, see other.maxPacketNbtSize)", length, EventConfig.maxPacketNbtSize);
-				return null;
-			}
-			// TODO gamerforEA code end
 			byte[] compressed = new byte[length];
 			data.readBytes(compressed);
 			return CompressedStreamTools.func_152457_a(compressed, new NBTSizeTracker(EventConfig.maxPacketNbtSize));
 		}
 		catch (IOException e)
 		{
-			e.printStackTrace();
+			Protection.LOGGER.warn("Broken NBT payload ({} bytes), the packet is ignored", length, e);
+			return null;
+		}
+		catch (RuntimeException e)
+		{
+			// NBTSizeTracker / CompressedStreamTools throw unchecked exceptions on garbage
+			Protection.LOGGER.warn("Broken NBT payload ({} bytes), the packet is ignored", length, e);
 			return null;
 		}
 	}

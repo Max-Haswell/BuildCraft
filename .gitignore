@@ -22,3 +22,7 @@ lib/versions.lock
 # only the compile-only CoFH API interfaces are kept in the repository
 lib/*.jar
 !lib/CoFHAPI-*.jar
+
+# Python
+__pycache__/
+*.pyc

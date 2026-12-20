@@ -130,10 +130,17 @@ public final class ItemBlockList
 				meta = parseMeta(entry.substring(separator + 1).trim());
 			}
 
+			// Entries from the documentation sample ("modid:block_name@meta") are not real
+			// registries names; skip them silently instead of warning on every start (the list
+			// is parsed twice - once for items, once for blocks).
+			if (name.startsWith("modid:"))
+				continue;
+
 			boolean known = items ? GameData.getItemRegistry().getObject(name) != null : GameData.getBlockRegistry().getObject(name) != null;
 			if (!known)
 			{
-				Protection.LOGGER.warn("Entry '{}' from config was not found, it is ignored", name);
+				if (items)
+					Protection.LOGGER.warn("Entry '{}' from config was not found, it is ignored", name);
 				continue;
 			}
 

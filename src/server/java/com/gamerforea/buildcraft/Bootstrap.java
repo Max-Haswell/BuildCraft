@@ -50,13 +50,13 @@ public final class Bootstrap
 	public static void init()
 	{
 		if (FMLCommonHandler.instance().getSide().isClient())
-			throw new IllegalStateException("BuildCraft server build (FakePlayers) cannot be used on a client! "
-					+ "Use BuildCraft-FakePlayers-<version>-client.jar for the client and the -server jar only on a "
-					+ "(hybrid) server together with the EventHelper mod.");
+			throw new IllegalStateException("The BuildCraft server build (FakePlayers) cannot be used on a client! "
+					+ "Use the -client jar (BuildCraft-v<GTNH version>-GTNH-v<N>-client.jar) on the client, "
+					+ "and the -server jar only on a (hybrid) server together with the EventHelper mod.");
 
 		if (!Loader.isModLoaded(EVENT_HELPER))
 			throw new IllegalStateException("BuildCraft server build (FakePlayers) requires the " + EVENT_HELPER + " mod, "
-					+ "but it is not loaded! Install https://github.com/gamerforEA/EventHelper or use the -client build.");
+					+ "but it is not loaded! Install https://github.com/Max-Haswell/EventHelper or use the -client build.");
 
 		requireCoFH();
 

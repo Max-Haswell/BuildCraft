@@ -100,6 +100,13 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
 	{
 		super(Material.glass);
 		this.setCreativeTab(null);
+		// TODO gamerforEA code start
+		// 7.1.x enabled the transparent pass through the removed canRenderInPass override
+		// (PipeRendererWorld.renderPass). Since 7.2.2 the base class decides with alphaPass:
+		// without this call canRenderInPass(1) stays false while getRenderBlockPass() is 1,
+		// so the stained glass overlay of the pipes (PipeRendererWorld pass 1) disappears.
+		this.setAlphaPass(true);
+		// TODO gamerforEA code end
 	}
 
 	@Override
@@ -115,11 +122,7 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
 		return TransportProxy.pipeModel;
 	}
 
-	@Override
-	public int getRenderBlockPass()
-	{
-		return 1;
-	}
+	// getRenderBlockPass() is inherited: it returns 1 for every block with alphaPass == true
 
 	@Override
 	public boolean isOpaqueCube()

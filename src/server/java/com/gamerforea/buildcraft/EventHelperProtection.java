@@ -21,6 +21,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -88,6 +89,12 @@ public final class EventHelperProtection implements Protection.Provider
 		}
 
 		@Override
+		public boolean hasOwner()
+		{
+			return this.container.getProfile() != null;
+		}
+
+		@Override
 		@Nullable
 		public EntityPlayer get()
 		{
@@ -110,7 +117,7 @@ public final class EventHelperProtection implements Protection.Provider
 		@Override
 		public boolean cantBreak(int x, int y, int z)
 		{
-			if (this.container.profile == null)
+			if (!this.hasOwner())
 				return Protection.denyUnattributed(x, y, z);
 			return this.container.cantBreak(x, y, z);
 		}
@@ -118,8 +125,9 @@ public final class EventHelperProtection implements Protection.Provider
 		@Override
 		public boolean cantDamage(Entity entity)
 		{
-			if (this.container.profile == null)
-				return Protection.denyUnattributed((int) entity.posX, (int) entity.posY, (int) entity.posZ);
+			if (!this.hasOwner())
+				return Protection.denyUnattributed(MathHelper.floor_double(entity.posX),
+						MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ));
 			return this.container.cantDamage(entity);
 		}
 

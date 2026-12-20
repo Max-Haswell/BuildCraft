@@ -40,6 +40,16 @@ public final class Protection
 	/** Owner ("fake player") handle attached to every machine, pipe and robot. */
 	public interface FakeOwner
 	{
+		/**
+		 * @return {@code true} if a real owner is known for this object.
+		 *         <p>
+		 *         This must be checked before {@link #get()} is used to perform a world
+		 *         changing action: {@link #get()} falls back to the generic {@code [BuildCraft]}
+		 *         fake player, and protection plugins treat that player as trusted, so an
+		 *         action performed "as" it silently bypasses region protection.
+		 */
+		boolean hasOwner();
+
 		/** Player that performs the action: the real owner, or a fake player standing in for it. */
 		@Nullable
 		EntityPlayer get();
@@ -179,6 +189,12 @@ public final class Protection
 
 	private static final class NoopOwner implements FakeOwner
 	{
+		@Override
+		public boolean hasOwner()
+		{
+			return false;
+		}
+
 		@Override
 		@Nullable
 		public EntityPlayer get()

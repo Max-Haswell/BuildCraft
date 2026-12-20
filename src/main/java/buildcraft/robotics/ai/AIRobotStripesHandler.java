@@ -17,8 +17,12 @@ import buildcraft.api.transport.IStripesHandler;
 import buildcraft.api.transport.IStripesHandler.StripesHandlerType;
 import buildcraft.api.transport.PipeManager;
 import buildcraft.core.lib.inventory.InvUtils;
+import buildcraft.core.proxy.CoreProxy;
+import com.gamerforea.buildcraft.ModUtils;
+import com.gamerforea.buildcraft.Protection;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class AIRobotStripesHandler extends AIRobot implements IStripesActivator
@@ -67,9 +71,21 @@ public class AIRobotStripesHandler extends AIRobot implements IStripesActivator
 
 			// TODO gamerforEA code replace, replace, old code:
 			// EntityPlayer player = CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.robot.worldObj, (int) p.x, (int) p.y, (int) p.z).get();
-			EntityPlayer player = this.robot.fake.get();
-			if (player == null)
+			EntityPlayer player = ModUtils.ownerPlayer(this.robot.fake);
+			if (player == null && Protection.enabled())
 			{
+				// fail-closed: a robot without a known owner must not act as [BuildCraft]
+				this.robot.setItemInUse(null);
+				this.terminate();
+				return;
+			}
+			if (player == null)
+				player = CoreProxy.proxy.getBuildCraftPlayer((WorldServer) this.robot.worldObj, (int) p.x, (int) p.y, (int) p.z).get();
+			else if (this.robot.fake.cantBreak((int) p.x, (int) p.y, (int) p.z)
+					|| Protection.cantInteract(player, stack, (int) p.x, (int) p.y, (int) p.z, direction))
+			{
+				// item use (placing blocks, using buckets, ...) modifies the world: check it
+				// exactly like AIRobotUseToolOnBlock does
 				this.robot.setItemInUse(null);
 				this.terminate();
 				return;
