@@ -46,7 +46,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          gradle --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee -a gradle-build.log
+          ./gradlew --no-daemon --stacktrace --console=plain assembleAll printVersion 2>&1 | tee -a gradle-build.log
           status=${PIPESTATUS[0]}
           echo "status=${status}" >> "$GITHUB_OUTPUT"
           exit 0
