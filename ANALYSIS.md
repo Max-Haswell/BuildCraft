@@ -247,3 +247,35 @@ grep -rn "TODO gamerforEA" src --include=*.java
 # 3) кто использует fake-player'ов и EventHelper
 grep -rn "fake\.\|getModFake\|EventUtils\.\|CURRENT_PLAYER" src --include=*.java
 ```
+
+---
+
+## Аудит версии 7.2.2-2 (2026-12-20)
+
+Проверены все 53 файла патча: 49 общих, 2 серверных, 1 клиентский, 1 для buildcraft-compat,
+плюс `build.gradle`, workflow'ы и `tools/*.py`. Отдельно сверено соответствие 46
+переопределённых классов API стокового BuildCraft 7.2.2 (набор методов и полей, которые
+вызывают не наши классы) — потерянных членов нет, поэтому `NoSuchMethodError`/`NoSuchFieldError`
+при подмене классов не будет.
+
+Найденное и исправленное (подробности — в `CHANGELOG.md`, раздел `7.2.2-2`):
+
+| # | Находка | Риск | Как решено |
+|:--:|---|---|---|
+| 1 | `FakePlayerContainer.get()` на сервере никогда не возвращает `null`: при неизвестном владельце он отдаёт модового игрока `[BuildCraft]`, которого protection-плагины считают доверенным | обход защиты регионов | `FakeOwner.hasOwner()` + `ModUtils.ownerPlayer()`; без владельца действие отклоняется |
+| 2 | `SchematicMask` подставлял `getModFake()` вместо неизвестного игрока | карьер/архитектор обходили защиту | проверка получает `null` → `denyUnattributed` |
+| 3 | `BptBuilderBase`, `BptBuilderBlueprint`, `BlockMiner` тоже передавали модового фейка в проверку | fail-closed не работал | то же |
+| 4 | `BuildingItem` назначал модового фейка текущим игроком (`ModUtils.CURRENT_PLAYER`) | все вложенные проверки шли от `[BuildCraft]` | выставляется только реальный владелец |
+| 5 | `AIRobotStripesHandler` (использование предмета роботом) не проверял защиту вообще | установка блоков/вёдра в чужих регионах | добавлены `cantBreak` + `cantInteract`, без владельца — отказ |
+| 6 | `AIRobotUseToolOnBlock`, `AIRobotBreak`, `TileAutoWorkbench` полагались на модового фейка | действие от `[BuildCraft]` | `ownerPlayer()`; клиентская сборка сохраняет прежнее поведение |
+| 7 | `BlockGenericPipe` не включал прозрачный проход: в 7.1.x его включал удалённый в 7.2.2 `canRenderInPass` | не рисовались стеклянные трубы и overlay | `setAlphaPass(true)` в конструкторе |
+| 8 | `NetworkUtils.readNBT` вызывал `readBytes` без проверки `readableBytes`, ловил только `IOException`, писал `printStackTrace` | падение обработчика сети на битом пакете | проверки длины и `readableBytes`, перехват `RuntimeException`, логгер |
+| 9 | В дефолтном чёрном списке автокрафта была заглушка `modid:block_name@meta`, предупреждения дублировались (список парсится дважды) | шум в логе на каждом старте | заглушка убрана, предупреждение один раз и только для предметов |
+
+Проверено и в порядке: сохранение/чтение владельца в NBT (`TileBuildCraft.writeToNBT`/
+`readFromNBT`), кеш проверок помпы (`performance.protectionCacheTicks`), ограничение
+`other.maxPacketNbtSize`, `EventConfig` (миграция старых ключей, диапазоны значений),
+регистрация рендера труб (`getRenderType()` = `TransportProxy.pipeModel`, поля
+`renderState`/`pluggableState` совпадают со стоковыми), `Bootstrap` сервера и клиента
+(порядок `EventConfig.init()` → `Protection.install()`, проверки EventHelper и CoFH Core),
+имена и содержимое релизных jar'ов (проверяет CI), `tools/render_release_notes.py`.
