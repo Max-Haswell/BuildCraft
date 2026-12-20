@@ -1,0 +1,86 @@
+name: Probe upstream
+
+# Diagnostic only, never part of a release: takes the newest upstream BuildCraft /
+# buildcraft-compat, re-downloads the jars and tries to compile the patch on top of them.
+# The result answers one question: how much work is porting the 48 patched classes to a
+# newer base. Nothing is published, the job is allowed to fail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      line:
+        description: 'Version line to probe (regex), e.g. ^7\.1\. or ^7\.'
+        required: false
+        type: string
+        default: '^7\.'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Compile against newest upstream
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Take the newest base jars
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/fetch_dependencies.py --latest --line '${{ inputs.line }}'
+
+      - name: Report what was taken
+        if: always()
+        run: python3 tools/report_dependencies.py
+
+      - name: Compile the patch on top of it
+        id: compile
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace compileServer compileCompat 2>&1 | tee compile.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Summarise the result
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          path = 'compile.log'
+          text = open(path, encoding='utf-8', errors='replace').read() if os.path.exists(path) else ''
+          errors = re.findall(r'^(.*?\.java:\d+: error: .*)$', text, re.M)
+          files = sorted({line.split('.java:')[0] for line in errors})
+          total = re.search(r'(\d+) errors?\b', text)
+
+          lines = [
+              'Ошибок компиляции: {} (в {} файлах)'.format(
+                  total.group(1) if total else len(errors), len(files)),
+              '',
+          ]
+          lines += ['- `{}`'.format(os.path.basename(f)) for f in files[:40]]
+          if len(files) > 40:
+              lines.append('- … ещё {}'.format(len(files) - 40))
+          summary = '\n'.join(lines)
+          print(summary)
+
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as handle:
+              handle.write('## Порт на upstream\n\n' + summary + '\n\n')
+
+          annotation = '{} errors in {} files'.format(
+              total.group(1) if total else len(errors), len(files))
+          print('::warning title=Порт на upstream::{}{}'.format(
+              annotation, ('\n\n' + '\n'.join(errors[:30])) if errors else ''))
+          PY

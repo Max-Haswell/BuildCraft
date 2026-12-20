@@ -209,6 +209,10 @@ def main():
     parser.add_argument('--check', action='store_true', help='report only, download nothing')
     parser.add_argument('--only', default=None, help='comma separated artifact ids')
     parser.add_argument('--json', action='store_true', help='print the result as JSON')
+    parser.add_argument('--latest', action='store_true',
+                        help='ignore "pinned" and take the newest version in the line')
+    parser.add_argument('--line', default=None,
+                        help='override the version line regex, e.g. "^7\\." for all 7.x')
     args = parser.parse_args()
 
     with open(CONFIG, encoding='utf-8') as handle:
@@ -225,6 +229,10 @@ def main():
     for spec in config['artifacts']:
         if only and spec['id'] not in only:
             continue
+        if args.latest:
+            spec = dict(spec, mode='latest')
+        if args.line:
+            spec = dict(spec, line=args.line)
 
         log('{} ({})'.format(spec['id'], spec.get('note', spec.get('artifact', ''))))
         try:
