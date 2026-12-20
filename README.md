@@ -2,7 +2,6 @@
 
 **Готовые jar'ы:** [релиз `v7.1.23-2`](https://github.com/Max-Haswell/BuildCraft/releases/tag/v7.1.23-2)
 (`-client` / `-server` для BuildCraft и buildcraft-compat, плюс `SHA256SUMS`).
-Свежая сборка из ветки — pre-release [`nightly`](https://github.com/Max-Haswell/BuildCraft/releases/tag/nightly).
 
 Патч-форк **BuildCraft 7.1.23** (Minecraft 1.7.10) для гибридных Bukkit+Forge серверов
 (Cauldron / Thermos / Magma): машины BuildCraft начинают действовать от лица
@@ -119,8 +118,8 @@ python3 tools/check_patches.py   # быстрые статические про�
   После сборки отдельный шаг распаковывает jar'ы и проверяет, что клиентские не содержат
   `EventHelperProtection`/ссылок на EventHelper, серверный содержит, а ассеты и
   `mcmod.info` стокового jar на месте.
-* На push в рабочую ветку автоматически обновляется pre-release **nightly**
-  (тег `nightly`, все четыре jar + `SHA256SUMS`).
+* Готовые сборки из ветки доступны артефактом `fakeplayers-jars` в каждом прогоне
+  Actions (nightly pre-release отключён).
 * `.github/workflows/release.yml` — обычный релиз: пуш тега `v*` либо ручной запуск
   (`gh workflow run release.yml -f version=7.1.23-2`); собирает те же jar'ы и публикует
   их в релизе `v<версия>`.

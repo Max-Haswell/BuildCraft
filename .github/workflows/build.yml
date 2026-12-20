@@ -159,33 +159,3 @@ jobs:
           name: fakeplayers-jars
           path: dist/*
           if-no-files-found: error
-
-  nightly:
-    name: Publish nightly pre-release
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/30280bb6-buildcraft'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: fakeplayers-jars
-          path: dist
-
-      - name: Publish / update the "nightly" pre-release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          gh release view nightly >/dev/null 2>&1 || \
-            gh release create nightly --prerelease \
-              --title "Nightly build" \
-              --notes "Automatic build of ${GITHUB_SHA} (${GITHUB_REF_NAME}). Jars: server/client for BuildCraft and buildcraft-compat." \
-              --target "${GITHUB_SHA}"
-          gh release upload nightly dist/*.jar dist/SHA256SUMS --clobber
-          gh release edit nightly \
-            --notes "Automatic build of ${GITHUB_SHA} (${GITHUB_REF_NAME}).
-          Jars: BuildCraft-FakePlayers-*-server/client.jar and BuildCraft-Compat-FakePlayers-*-server/client.jar."
