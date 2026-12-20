@@ -97,14 +97,26 @@ jobs:
                   seen.add(e)
                   uniq.append(e)
 
-          summary = [l.strip() for l in lines if re.search(r'What went wrong|> Task .* FAILED|Execution failed|A problem occurred', l)]
+          # Gradle prints the reason after the "What went wrong:" header, so keep a window
+          # of the following lines - otherwise the annotation only says "What went wrong:".
+          detail = []
+          for index, line in enumerate(lines):
+              if re.search(r'What went wrong|A problem occurred|> Task .* FAILED|Execution failed', line):
+                  window = [l.strip() for l in lines[index:index + 14] if l.strip()]
+                  detail.extend(window)
+                  detail.append('...')
+          seen_d, detail_uniq = set(), []
+          for line in detail:
+              if line not in seen_d:
+                  seen_d.add(line)
+                  detail_uniq.append(line)
+
           blocks = []
-          if summary:
-              blocks.append('SUMMARY:\n' + '\n'.join(summary[:12]))
+          if detail_uniq:
+              blocks.append('GRADLE:\n' + '\n'.join(detail_uniq[:60]))
           if uniq:
               blocks.append('JAVAC (%d):\n' % len(uniq) + '\n'.join(uniq[:40]))
-          if not blocks:
-              blocks.append('TAIL:\n' + '\n'.join(lines[-40:]))
+          blocks.append('TAIL:\n' + '\n'.join(lines[-60:]))
           print('::error::' + esc('\n'.join(blocks))[:60000])
           PY
           exit 1
