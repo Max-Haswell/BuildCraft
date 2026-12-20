@@ -115,6 +115,12 @@ def main():
         if 'addCraftingRecipe' in stripped and 'quarryBlock' in stripped and not stripped.startswith('//'):
             fail('The quarry recipe came back in BuildCraftBuilders.loadRecipes()')
 
+    # 6b. The release jars must be reobfuscated (MCP -> SRG), otherwise the game crashes
+    # with NoSuchMethodError on the first Minecraft call of a patched class.
+    build_gradle = read(os.path.join(ROOT, 'build.gradle'))
+    if 'ReobfuscatedJar' not in build_gradle or 'reobfJars' not in build_gradle:
+        fail('build.gradle lost the reobfuscation of the release jars')
+
     # 7. Every version is expected to be described in CHANGELOG.md (the release body is
     # rendered from it by tools/render_release_notes.py).
     properties = read(os.path.join(ROOT, 'gradle.properties'))

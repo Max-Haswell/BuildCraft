@@ -1,3 +1,4 @@
+import com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar
 import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
@@ -153,7 +154,9 @@ def mergedJar = { String taskName, String archiveName, String baseArtifact, Obje
 		// the version is already part of the base name (GTNH release + release number)
 		archiveVersion = ''
 		archiveClassifier = flavor
-		destinationDirectory = layout.buildDirectory.dir('dist')
+		// Intermediate: the classes are still in MCP names here. The released jars are the
+		// reobfuscated ones below, they are written to build/dist.
+		destinationDirectory = layout.buildDirectory.dir('merged')
 		duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
 		manifest {
@@ -173,27 +176,35 @@ def mergedJar = { String taskName, String archiveName, String baseArtifact, Obje
 	}
 }
 
+// The compiler emits MCP names (setFull3D, worldObj, ...), a 1.7.10 game runs SRG names
+// (func_77630_h, field_147967_...). Without this step every Minecraft call of a patched class
+// dies at runtime with NoSuchMethodError - e.g. ItemWrench.<init> -> Item.setFull3D().
+// RFG installs a task rule that creates "reobf<JarTaskName>" for every Jar task with all the
+// generated mappings already wired, so the tasks only need their name and location.
 def releaseJars = []
+def reobfJars = []
 
 ['server', 'client'].each { flavor ->
-	releaseJars << mergedJar("buildCraftJar${flavor.capitalize()}", 'BuildCraft',
-			'BuildCraft', compileFlavor(flavor), flavor)
-	releaseJars << mergedJar("compatJar${flavor.capitalize()}", 'BuildCraft.Compat',
-			'BuildCraftCompat', tasks.named('compileCompat'), flavor)
+	def merged = [
+			mergedJar("buildCraftJar${flavor.capitalize()}", 'BuildCraft', 'BuildCraft',
+					compileFlavor(flavor), flavor),
+			mergedJar("compatJar${flavor.capitalize()}", 'BuildCraft.Compat', 'BuildCraftCompat',
+					tasks.named('compileCompat'), flavor)
+	]
+	merged.each { jar ->
+		releaseJars << jar
+		reobfJars << tasks.named("reobf${jar.name.capitalize()}", ReobfuscatedJar).configure { reobf ->
+			reobf.archiveClassifier.set(flavor)
+			reobf.destinationDirectory.set(layout.buildDirectory.dir('dist'))
+		}
+	}
 }
 
 tasks.register('assembleAll') {
 	group = 'build'
 	description = 'Builds all four release jars (BuildCraft + buildcraft-compat, client + server)'
 	dependsOn releaseJars
-}
-
-tasks.named('assemble') {
-	dependsOn 'assembleAll'
-}
-
-tasks.named('build') {
-	dependsOn 'assembleAll'
+	dependsOn reobfJars
 }
 
 tasks.register('printVersion') {

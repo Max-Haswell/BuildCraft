@@ -164,6 +164,16 @@ jobs:
                   if not any(n.startswith('assets/') for n in names):
                       PROBLEMS.append('%s: assets are gone' % jar)
 
+                  # Reobfuscation canary. The compiler emits MCP names (setFull3D), the game
+                  # runs SRG names (func_77630_h): an unreobfuscated jar crashes on the first
+                  # Minecraft call of a patched class (that is exactly how v4 failed).
+                  if not compat:
+                      data = z.read('buildcraft/core/ItemWrench.class')
+                      if b'setFull3D' in data:
+                          PROBLEMS.append('%s: not reobfuscated, MCP name setFull3D is present' % jar)
+                      if b'func_' not in data:
+                          PROBLEMS.append('%s: not reobfuscated, no SRG names in ItemWrench' % jar)
+
                   if not compat:
                       has_eh = 'com/gamerforea/buildcraft/EventHelperProtection.class' in names
                       if server and not has_eh:
