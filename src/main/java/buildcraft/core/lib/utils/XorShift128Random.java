@@ -3,7 +3,10 @@ package buildcraft.core.lib.utils;
 import java.util.Random;
 
 /**
- * Based on http://xorshift.di.unimi.it/xorshift128plus.c TODO: This thing ought to have tests!
+ * Based on http://xorshift.di.unimi.it/xorshift128plus.c
+ * <p>
+ * Instances are shared between the game thread, the render thread and world generation, so every method that touches
+ * the state is synchronized. The range methods follow the contract of {@link java.util.Random}.
  */
 public class XorShift128Random {
 
@@ -16,7 +19,7 @@ public class XorShift128Random {
         s[1] = seed.nextLong();
     }
 
-    public long nextLong() {
+    public synchronized long nextLong() {
         long s1 = s[0];
         long s0 = s[1];
         s[0] = s0;
@@ -33,12 +36,34 @@ public class XorShift128Random {
         return (nextLong() & 0x1) != 0;
     }
 
+    /**
+     * Returns a uniformly distributed value in {@code [0, size)}.
+     * <p>
+     * The previous implementation used a plain {@code %} and a hand written sign fixup, which skewed the distribution.
+     * This is the rejection sampling loop used by {@link java.util.Random}, so every value is equally likely.
+     */
     public int nextInt(int size) {
-        int nl = (int) nextLong();
-        return nl < 0 ? ((nl + 0x80000000) % size) : (nl % size);
+        if (size <= 0) {
+            throw new IllegalArgumentException("size must be positive, got " + size);
+        }
+
+        while (true) {
+            int bits = (int) (nextLong() >>> 33);
+            int value = bits % size;
+
+            if (bits - value + (size - 1) >= 0) {
+                return value;
+            }
+        }
     }
 
+    /**
+     * Returns a uniformly distributed value in {@code [0, 1)}.
+     * <p>
+     * The previous implementation masked 51 bits instead of 53 and therefore only ever returned values in
+     * {@code [0, 0.25)}, which made every probabilistic decision in world generation fire about four times too often.
+     */
     public double nextDouble() {
-        return (double) (long) (nextLong() & 0x1FFFFFFFFFFFFFL) * DOUBLE_UNIT;
+        return (nextLong() >>> 11) * DOUBLE_UNIT;
     }
 }

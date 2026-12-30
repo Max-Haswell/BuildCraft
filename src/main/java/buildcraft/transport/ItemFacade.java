@@ -29,6 +29,7 @@ import com.google.common.base.Strings;
 
 import buildcraft.BuildCraftCore;
 import buildcraft.BuildCraftTransport;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.JavaTools;
 import buildcraft.api.facades.FacadeType;
 import buildcraft.api.facades.IFacadeItem;
@@ -297,7 +298,7 @@ public class ItemFacade extends ItemBuildCraft implements IFacadeItem, IPipePlug
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in ItemFacade", e);
         }
         for (ItemStack stack : stacks) {
             try {
@@ -322,7 +323,7 @@ public class ItemFacade extends ItemBuildCraft implements IFacadeItem, IPipePlug
             } catch (IndexOutOfBoundsException e) {
 
             } catch (Throwable t) {
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in ItemFacade", t);
             }
         }
     }

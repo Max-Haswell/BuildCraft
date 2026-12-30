@@ -323,7 +323,7 @@ public class MappingRegistry {
                     return mapping.getTarget();
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in MappingRegistry", e);
             }
         }
         return null;
@@ -407,7 +407,7 @@ public class MappingRegistry {
             try {
                 e = (Class<? extends Entity>) Class.forName(name);
             } catch (ClassNotFoundException e1) {
-                e1.printStackTrace();
+                BCLog.logger.error("Unexpected exception in MappingRegistry", e1);
             }
 
             if (e != null) {

@@ -966,7 +966,7 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
             }
 
         } catch (Throwable t) {
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BlockGenericPipe", t);
             BCLog.logger.warn(
                     "Failed to create pipe with (" + key
                             + "). No valid constructor found. Possibly a item ID conflit.");

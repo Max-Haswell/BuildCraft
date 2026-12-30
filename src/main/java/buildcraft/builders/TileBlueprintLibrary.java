@@ -18,6 +18,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import buildcraft.BuildCraftBuilders;
 import buildcraft.BuildCraftCore;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.library.LibraryAPI;
 import buildcraft.api.library.LibraryTypeHandler;
 import buildcraft.api.library.LibraryTypeHandlerByteArray;
@@ -41,6 +42,13 @@ public class TileBlueprintLibrary extends TileBuildCraft implements IInventory, 
 
     private static final int PROGRESS_TIME = 100;
     private static final int CHUNK_SIZE = 16384;
+    /**
+     * Upper bound for a blueprint uploaded by a client. The chunk count comes straight from the network, so without a
+     * cap a single forged packet could allocate up to 16384 * 65535 bytes (~1 GiB) and kill the server.
+     */
+    private static final int MAX_UPLOAD_CHUNKS = 4096; // 64 MiB
+
+    private static final int MAX_BLUEPRINT_BYTES = MAX_UPLOAD_CHUNKS * CHUNK_SIZE;
 
     public SimpleInventory inv = new SimpleInventory(4, "Electronic Library", 1);
 
@@ -282,9 +290,22 @@ public class TileBlueprintLibrary extends TileBuildCraft implements IInventory, 
                     if (selected > -1 && selected < entries.size()) {
                         // Work around 32k max limit on client->server
                         final NBTTagCompound compound = BuildCraftBuilders.clientDB.load(entries.get(selected));
+                        if (compound == null) {
+                            BCLog.logger.error("Could not read the blueprint {}", entries.get(selected));
+                            return;
+                        }
                         compound.setString("__filename", entries.get(selected).name);
                         final byte[] bptData = NBTUtils.save(compound);
                         final int chunks = (bptData.length + CHUNK_SIZE - 1) / CHUNK_SIZE;
+
+                        if (chunks <= 0 || chunks > MAX_UPLOAD_CHUNKS) {
+                            BCLog.logger.error(
+                                    "Blueprint {} is too large to be uploaded ({} bytes, limit {})",
+                                    entries.get(selected),
+                                    bptData.length,
+                                    MAX_BLUEPRINT_BYTES);
+                            return;
+                        }
 
                         BuildCraftCore.instance
                                 .sendToServer(new PacketCommand(this, "uploadServerBegin", new CommandWriter() {
@@ -330,7 +351,7 @@ public class TileBlueprintLibrary extends TileBuildCraft implements IInventory, 
                     BuildCraftBuilders.clientDB.add(id, nbt);
                     entries = BuildCraftBuilders.clientDB.getBlueprintIds();
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in TileBlueprintLibrary", e);
                 }
             }
         } else if (side.isServer()) {
@@ -340,18 +361,60 @@ public class TileBlueprintLibrary extends TileBuildCraft implements IInventory, 
 
                 downloadingPlayer = null;
             } else if ("uploadServerBegin".equals(command)) {
-                blueprintDownloadId = new LibraryId();
-                blueprintDownloadId.readData(stream);
-                blueprintDownload = new byte[CHUNK_SIZE * stream.readUnsignedShort()];
-            } else if ("uploadServerChunk".equals(command)) {
-                int start = stream.readUnsignedShort() * CHUNK_SIZE;
-                int length = stream.readUnsignedShort();
-                if (blueprintDownload != null) {
-                    stream.readBytes(blueprintDownload, start, length);
-                } else {
-                    stream.skipBytes(length);
+                LibraryId id = new LibraryId();
+                id.readData(stream);
+                int chunks = stream.readUnsignedShort();
+
+                if (chunks <= 0 || chunks > MAX_UPLOAD_CHUNKS) {
+                    BCLog.logger.warn(
+                            "Refused blueprint upload: invalid chunk count {} (allowed 1..{})",
+                            chunks,
+                            MAX_UPLOAD_CHUNKS);
+                    blueprintDownloadId = null;
+                    blueprintDownload = null;
+                    return;
                 }
+
+                blueprintDownloadId = id;
+                blueprintDownload = new byte[CHUNK_SIZE * chunks];
+            } else if ("uploadServerChunk".equals(command)) {
+                int chunk = stream.readUnsignedShort();
+                int length = stream.readUnsignedShort();
+                int start = chunk * CHUNK_SIZE;
+
+                if (blueprintDownload == null || length <= 0
+                        || start < 0
+                        || start + length > MAX_BLUEPRINT_BYTES
+                        || stream.readableBytes() < length) {
+                    BCLog.logger.warn(
+                            "Refused blueprint chunk: chunk={}, length={}, buffer={}",
+                            chunk,
+                            length,
+                            blueprintDownload == null ? -1 : blueprintDownload.length);
+                    blueprintDownloadId = null;
+                    blueprintDownload = null;
+                    return;
+                }
+
+                if (start + length > blueprintDownload.length) {
+                    // The declared chunk count was too small for the data the client actually sends.
+                    BCLog.logger.warn(
+                            "Blueprint upload declares {} bytes but sent chunk {} of length {}",
+                            blueprintDownload.length,
+                            chunk,
+                            length);
+                    blueprintDownloadId = null;
+                    blueprintDownload = null;
+                    return;
+                }
+
+                stream.readBytes(blueprintDownload, start, length);
             } else if ("uploadServerEnd".equals(command)) {
+                if (blueprintDownloadId == null || blueprintDownload == null) {
+                    BCLog.logger.warn("Ignored blueprint upload end without a matching begin");
+                    return;
+                }
+
                 try {
                     LibraryTypeHandler handler = LibraryAPI.getHandlerFor(blueprintDownloadId.extension);
 
@@ -372,14 +435,16 @@ public class TileBlueprintLibrary extends TileBuildCraft implements IInventory, 
                         }
                     }
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    BCLog.logger.error("Failed to read an uploaded blueprint", e);
+                } finally {
+                    blueprintDownloadId = null;
+                    blueprintDownload = null;
+                    downloadingPlayer = null;
                 }
-
-                blueprintDownloadId = null;
-                blueprintDownload = null;
-                downloadingPlayer = null;
             } else if ("selectBlueprint".equals(command)) {
-                selected = stream.readInt();
+                int newSelection = stream.readInt();
+                int entryCount = entries == null ? 0 : entries.size();
+                selected = newSelection >= 0 && newSelection < entryCount ? newSelection : -1;
             }
         }
     }

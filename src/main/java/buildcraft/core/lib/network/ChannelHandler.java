@@ -8,6 +8,8 @@ package buildcraft.core.lib.network;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -47,6 +49,15 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
     public static final Marker SUSPICIOUS_PACKETS = MarkerManager.getMarker("SuspiciousPackets");
     public static final AttributeKey<ThreadLocal<WeakReference<FMLProxyPacket>>> INBOUNDPACKETTRACKER = new AttributeKey<>(
             "bc:inboundpacket");
+
+    /**
+     * Packet class to discriminator mapping of this channel. Exposed as a channel attribute so that the packet sender
+     * thread can build packets without walking the Netty pipeline from a non-Netty thread.
+     */
+    public static final AttributeKey<Map<Class<? extends Packet>, Byte>> DISCRIMINATORS = new AttributeKey<>(
+            "bc:discriminators");
+
+    private final Map<Class<? extends Packet>, Byte> discriminatorMap = new ConcurrentHashMap<>();
     private final TByteObjectHashMap<Class<? extends Packet>> discriminators = new TByteObjectHashMap<>();
     private final TObjectByteHashMap<Class<? extends Packet>> types = new TObjectByteHashMap<>();
     private final TByteIntMap sides = new TByteIntHashMap();
@@ -68,6 +79,14 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
     }
 
     protected void logForgedPackets(EntityPlayer player, String packetType, ByteBuf rawPacket) {
+        if (player == null) {
+            BCLog.logger.warn(
+                    SUSPICIOUS_PACKETS,
+                    "Received packet of type {} on the wrong side before the player was known",
+                    packetType);
+            return;
+        }
+
         BCLog.logger.info(
                 SUSPICIOUS_PACKETS,
                 "Player {} tried to send packet of type {} to invalid side {}. This could be a false warning due to custom mods/addon, or it could be an legit attempt at hacking!",
@@ -77,6 +96,9 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
     }
 
     public byte getDiscriminator(Class<? extends Packet> clazz) {
+        if (!types.containsKey(clazz)) {
+            throw new IllegalArgumentException("Packet class is not registered on this channel: " + clazz.getName());
+        }
         return types.get(clazz);
     }
 
@@ -84,6 +106,7 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
     public void handlerAdded(ChannelHandlerContext ctx) throws Exception {
         super.handlerAdded(ctx);
         ctx.attr(INBOUNDPACKETTRACKER).set(new ThreadLocal<>());
+        ctx.attr(DISCRIMINATORS).set(discriminatorMap);
     }
 
     public ChannelHandler addDiscriminator(int discriminator, Class<? extends Packet> type) {
@@ -94,6 +117,7 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
         discriminators.put((byte) discriminator, type);
         types.put(type, (byte) discriminator);
         sides.put((byte) discriminator, handlingSide);
+        discriminatorMap.put(type, (byte) discriminator);
         return this;
     }
 
@@ -120,7 +144,7 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
         byte discriminator = payload.readByte();
         Class<? extends Packet> clazz = discriminators.get(discriminator);
         if (clazz == null) {
-            throw new NullPointerException(
+            throw new IllegalArgumentException(
                     "Undefined message for discriminator " + discriminator + " in channel " + msg.channel());
         }
         int expectedSide = ctx.channel().attr(NetworkRegistry.CHANNEL_SOURCE).get() == Side.CLIENT ? CLIENT_ONLY
@@ -156,6 +180,9 @@ public final class ChannelHandler extends MessageToMessageCodec<FMLProxyPacket, 
     }
 
     public void registerPacketType(Class<? extends Packet> packetType, int handlingSide) {
-        addDiscriminator(maxDiscriminator++, packetType);
+        if (handlingSide != CLIENT_ONLY && handlingSide != SERVER_ONLY && handlingSide != BOTH_SIDES) {
+            throw new IllegalArgumentException("Invalid handling side " + handlingSide + " for " + packetType);
+        }
+        addDiscriminator(maxDiscriminator++, packetType, handlingSide);
     }
 }

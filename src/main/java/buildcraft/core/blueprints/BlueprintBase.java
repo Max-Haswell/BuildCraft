@@ -102,7 +102,7 @@ public abstract class BlueprintBase {
                             newContents[pos].rotateLeft(context);
                         } catch (Throwable t) {
                             // Defensive code against errors in implementers
-                            t.printStackTrace();
+                            BCLog.logger.error("Unexpected exception in BlueprintBase", t);
                             BCLog.logger.throwing(t);
                         }
                     }
@@ -219,7 +219,7 @@ public abstract class BlueprintBase {
         try {
             loadContents(nbt);
         } catch (BptError e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BlueprintBase", e);
         }
 
         if (nbt.hasKey("subBpt")) {

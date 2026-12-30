@@ -14,6 +14,8 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 
+import buildcraft.api.core.BCLog;
+
 public final class NBTUtils {
 
     /**
@@ -26,7 +28,7 @@ public final class NBTUtils {
             NBTTagCompound nbt = CompressedStreamTools.func_152457_a(data, NBTSizeTracker.field_152451_a);
             return nbt;
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in NBTUtils", e);
         }
 
         return null;
@@ -66,7 +68,7 @@ public final class NBTUtils {
         try {
             return CompressedStreamTools.compress(compound);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in NBTUtils", e);
             return new byte[0];
         }
     }

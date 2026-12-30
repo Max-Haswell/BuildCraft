@@ -53,7 +53,7 @@ public class MapWorld {
         try {
             this.location.mkdirs();
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in MapWorld", e);
         }
     }
 
@@ -77,7 +77,7 @@ public class MapWorld {
                         region.readFromNBT(nbt);
                     }
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in MapWorld", e);
                 }
             }
 
@@ -208,7 +208,7 @@ public class MapWorld {
                         try {
                             updateChunk(c);
                         } catch (Exception e) {
-                            e.printStackTrace();
+                            BCLog.logger.error("Unexpected exception in MapWorld", e);
                         }
                     }
                 }

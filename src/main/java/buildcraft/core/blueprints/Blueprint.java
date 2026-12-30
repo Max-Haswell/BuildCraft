@@ -106,7 +106,7 @@ public class Blueprint extends BlueprintBase {
             put(posX, posY, posZ, slot);
         } catch (Throwable t) {
             // Defensive code against errors in implementers
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in Blueprint", t);
             BCLog.logger.throwing(t);
         }
 

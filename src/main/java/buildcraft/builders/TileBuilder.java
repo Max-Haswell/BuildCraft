@@ -288,7 +288,7 @@ public class TileBuilder extends TileAbstractBuilder
         try {
             bpt = ItemBlueprint.loadBlueprint(getStackInSlot(0));
         } catch (Throwable t) {
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TileBuilder", t);
             return null;
         }
 

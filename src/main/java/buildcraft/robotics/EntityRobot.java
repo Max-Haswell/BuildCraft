@@ -1557,7 +1557,7 @@ public class EntityRobot extends EntityRobotBase
                     stack.getItem().onUpdate(stack, worldObj, this, i, held);
                 } catch (Exception e) {
                     // the item threw an exception, print it and do not let it update once more
-                    e.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in EntityRobot", e);
                     blacklistedItemsForUpdate.add(id);
                 }
             }

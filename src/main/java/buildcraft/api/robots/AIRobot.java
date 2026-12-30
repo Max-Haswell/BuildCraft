@@ -9,6 +9,8 @@ package buildcraft.api.robots;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
+import buildcraft.api.core.BCLog;
+
 public class AIRobot {
 
     public EntityRobotBase robot;
@@ -98,7 +100,7 @@ public class AIRobot {
                 parentAI.delegateAIAborted(this);
             }
         } catch (Throwable e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in AIRobot", e);
             delegateAI = null;
 
             if (parentAI != null) {
@@ -118,7 +120,7 @@ public class AIRobot {
                 update();
             }
         } catch (Throwable e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in AIRobot", e);
             abort();
         }
     }
@@ -186,7 +188,7 @@ public class AIRobot {
                     }
                 }
             } catch (Throwable e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in AIRobot", e);
             }
         }
     }
@@ -207,7 +209,7 @@ public class AIRobot {
                 ai.loadFromNBT(nbt);
             }
         } catch (Throwable e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in AIRobot", e);
         }
 
         return ai;

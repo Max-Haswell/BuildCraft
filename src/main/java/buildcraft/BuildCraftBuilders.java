@@ -46,6 +46,7 @@ import buildcraft.api.blueprints.SchematicEntity;
 import buildcraft.api.blueprints.SchematicFactory;
 import buildcraft.api.blueprints.SchematicMask;
 import buildcraft.api.blueprints.SchematicTile;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.JavaTools;
 import buildcraft.api.library.LibraryAPI;
 import buildcraft.api.statements.StatementManager;
@@ -366,7 +367,7 @@ public class BuildCraftBuilders extends BuildCraftMod {
                 }
                 writer.close();
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BuildCraftBuilders", e);
             }
         }
 

@@ -210,7 +210,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                         }
                     } catch (Throwable t) {
                         // Defensive code against errors in implementers
-                        t.printStackTrace();
+                        BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                         BCLog.logger.throwing(t);
                     }
 
@@ -230,7 +230,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                 }
             } catch (Throwable t) {
                 // Defensive code against errors in implementers
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                 BCLog.logger.throwing(t);
             }
 
@@ -456,7 +456,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                 }
             } catch (Throwable t) {
                 // Defensive code against errors in implementers
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                 BCLog.logger.throwing(t);
                 iterator.remove();
                 requirementMap.remove(slot);
@@ -508,7 +508,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
             }
         } catch (Throwable t) {
             // Defensive code against errors in implementers
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
             BCLog.logger.throwing(t);
         }
 
@@ -553,7 +553,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                         stacksUsed.add(slot.useItem(context, reqStk, slotInv));
                     } catch (Throwable t) {
                         // Defensive code against errors in implementers
-                        t.printStackTrace();
+                        BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                         BCLog.logger.throwing(t);
                     }
 
@@ -587,7 +587,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
             }
         } catch (Throwable t) {
             // Defensive code against errors in implementers
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
             BCLog.logger.throwing(t);
         }
 
@@ -638,7 +638,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                         slot.addStackConsumed(usedStack);
                     } catch (Throwable t) {
                         // Defensive code against errors in implementers
-                        t.printStackTrace();
+                        BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                         BCLog.logger.throwing(t);
                     }
 
@@ -670,7 +670,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
             stacks = slot.getRequirements(context);
         } catch (Throwable t) {
             // Defensive code against errors in implementers
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
             BCLog.logger.throwing(t);
         }
 
@@ -751,7 +751,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                     stacks = slot.getRequirements(context);
                 } catch (Throwable t) {
                     // Defensive code against errors in implementers
-                    t.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                     BCLog.logger.throwing(t);
                 }
 
@@ -781,7 +781,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                 stacks = slot.getRequirements(context);
             } catch (Throwable t) {
                 // Defensive code against errors in implementers
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                 BCLog.logger.throwing(t);
             }
 
@@ -817,7 +817,7 @@ public class BptBuilderBlueprint extends BptBuilderBase {
                 s.postProcessing(context);
             } catch (Throwable t) {
                 // Defensive code against errors in implementers
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BptBuilderBlueprint", t);
                 BCLog.logger.throwing(t);
             }
         }

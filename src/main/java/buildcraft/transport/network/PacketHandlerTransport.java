@@ -11,6 +11,7 @@ import net.minecraft.network.INetHandler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.transport.IPipeTile;
 import buildcraft.core.lib.network.Packet;
 import buildcraft.core.lib.network.PacketHandler;
@@ -39,7 +40,10 @@ public class PacketHandlerTransport extends PacketHandler {
         super.channelRead0(ctx, packet);
         try {
             INetHandler netHandler = ctx.channel().attr(NetworkRegistry.NET_HANDLER).get();
-            EntityPlayer player = CoreProxy.proxy.getPlayerFromNetHandler(netHandler);
+            EntityPlayer player = netHandler == null ? null : CoreProxy.proxy.getPlayerFromNetHandler(netHandler);
+            if (player == null || player.worldObj == null) {
+                return;
+            }
 
             int packetID = packet.getID();
 
@@ -79,7 +83,7 @@ public class PacketHandlerTransport extends PacketHandler {
             }
 
         } catch (Exception ex) {
-            ex.printStackTrace();
+            BCLog.logger.error("Unexpected exception in PacketHandlerTransport", ex);
         }
     }
 

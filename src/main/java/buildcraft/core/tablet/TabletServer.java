@@ -5,6 +5,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import buildcraft.BuildCraftCore;
 import buildcraft.api.tablet.TabletBitmap;
+import buildcraft.api.tablet.TabletProgram;
 import cpw.mods.fml.relauncher.Side;
 
 public class TabletServer extends TabletBase {
@@ -19,11 +20,13 @@ public class TabletServer extends TabletBase {
     @Override
     public void tick(float time) {
         synchronized (programs) {
-            while (programs.size() > 0 && programs.getLast().hasEnded()) {
+            TabletProgram last = programs.peekLast();
+            while (last != null && last.hasEnded()) {
                 closeProgram();
+                last = programs.peekLast();
             }
 
-            if (programs.size() == 0) {
+            if (programs.isEmpty()) {
                 launchProgram("menu");
             }
 
@@ -46,7 +49,9 @@ public class TabletServer extends TabletBase {
         if (!receiveMessageInternal(compound)) {
             if (compound.hasKey("doRemoveProgram")) {
                 synchronized (programs) {
-                    programs.removeLast();
+                    if (!programs.isEmpty()) {
+                        programs.removeLast();
+                    }
                 }
             }
         }
@@ -62,7 +67,9 @@ public class TabletServer extends TabletBase {
     }
 
     protected void closeProgram() {
-        programs.removeLast();
+        if (!programs.isEmpty()) {
+            programs.removeLast();
+        }
         NBTTagCompound compound = new NBTTagCompound();
         compound.setBoolean("doRemoveProgram", true);
         BuildCraftCore.instance.sendToPlayer(player, new PacketTabletMessage(compound));

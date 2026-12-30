@@ -24,6 +24,7 @@ import buildcraft.BuildCraftRobotics;
 import buildcraft.api.boards.RedstoneBoardNBT;
 import buildcraft.api.boards.RedstoneBoardRegistry;
 import buildcraft.api.boards.RedstoneBoardRobotNBT;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.events.RobotEvent;
 import buildcraft.api.robots.DockingStation;
 import buildcraft.api.robots.EntityRobotBase;
@@ -69,7 +70,7 @@ public class ItemRobot extends ItemBuildCraft implements IEnergyContainerItem {
 
             return robot;
         } catch (Throwable e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in ItemRobot", e);
             return null;
         }
     }

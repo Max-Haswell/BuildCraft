@@ -3,6 +3,8 @@ package buildcraft.core.tablet.utils;
 import java.io.InputStream;
 import java.util.HashMap;
 
+import buildcraft.api.core.BCLog;
+
 public class TabletFontManager {
 
     public static final TabletFontManager INSTANCE = new TabletFontManager();
@@ -13,7 +15,7 @@ public class TabletFontManager {
         try {
             fonts.put(name, new TabletFont(stream));
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletFontManager", e);
         }
         return get(name);
     }

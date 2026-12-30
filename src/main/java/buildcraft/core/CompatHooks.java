@@ -11,6 +11,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.transport.IInjectable;
 import cpw.mods.fml.common.Loader;
 
@@ -25,7 +26,7 @@ public class CompatHooks {
                 i = (CompatHooks) CompatHooks.class.getClassLoader().loadClass("buildcraft.compat.CompatHooksImpl")
                         .newInstance();
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in CompatHooks", e);
             }
         }
 
@@ -59,7 +60,7 @@ public class CompatHooks {
             } catch (ClassNotFoundException e) {
                 // Class not supplied by Compat
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in CompatHooks", e);
             }
         }
 
@@ -67,7 +68,7 @@ public class CompatHooks {
             try {
                 block = klazz.newInstance();
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in CompatHooks", e);
             }
         }
 
@@ -85,7 +86,7 @@ public class CompatHooks {
                 // Class not supplied by Compat
                 tileClass = klazz;
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in CompatHooks", e);
             }
         }
 

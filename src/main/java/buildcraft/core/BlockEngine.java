@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.core.lib.engines.BlockEngineBase;
 import buildcraft.core.lib.engines.TileEngineBase;
 
@@ -60,7 +61,7 @@ public class BlockEngine extends BlockEngineBase {
         try {
             return (TileEntity) engineTiles[metadata].newInstance();
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BlockEngine", e);
             return null;
         }
     }

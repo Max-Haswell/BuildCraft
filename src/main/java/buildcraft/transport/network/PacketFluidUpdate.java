@@ -45,7 +45,8 @@ public class PacketFluidUpdate extends PacketCoordinates {
         super.readData(data);
 
         World world = CoreProxy.proxy.getClientWorld();
-        if (!world.blockExists(posX, posY, posZ)) {
+        // This packet is CLIENT_ONLY, but a forged or mis-versioned packet must never crash the decoder.
+        if (world == null || !world.blockExists(posX, posY, posZ)) {
             return;
         }
 

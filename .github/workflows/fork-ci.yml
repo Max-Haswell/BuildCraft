@@ -1,0 +1,81 @@
+# Build check for this fork.
+#
+# The GTNH shared workflows (build-and-test.yml / release-tags.yml) call
+# GTNewHorizons/GTNH-Actions-Workflows through `uses:`, which this repository is not allowed to do, so every such
+# run ends in `startup_failure`. These self-contained workflows do the same job with plain steps.
+name: Build
+
+on:
+  pull_request:
+    branches: [ master, main, release/** ]
+  push:
+    branches: [ master, main, release/** ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDKs
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            8
+            17
+            21
+            25
+          distribution: zulu
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Set up the workspace
+        run: ./gradlew --build-cache --stacktrace setupCIWorkspace
+
+      - name: Compile
+        run: ./gradlew --build-cache --stacktrace assemble
+
+      - name: Unit tests
+        run: ./gradlew --build-cache --stacktrace test
+
+      - name: Assert the unit tests actually ran
+        run: |
+          shopt -s nullglob
+          reports=(build/test-results/test/*.xml)
+          if (( ${#reports[@]} == 0 )); then
+            echo "::error::The test task produced no reports"
+            exit 1
+          fi
+          total=$(grep -ho 'tests="[0-9]*"' "${reports[@]}" | sed 's/[^0-9]//g' | awk '{sum += $1} END {print sum + 0}')
+          echo "Tests executed: $total"
+          if (( total < 4 )); then
+            echo "::error::Expected at least 4 tests, got $total"
+            exit 1
+          fi
+
+      - name: Spotless (informational)
+        continue-on-error: true
+        run: ./gradlew --stacktrace spotlessCheck
+
+      - name: Show the produced artifacts
+        run: ls -la build/libs
+
+      - name: Upload the jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildcraft-jar
+          path: build/libs/*.jar
+          if-no-files-found: error

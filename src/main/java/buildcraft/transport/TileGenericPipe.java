@@ -158,7 +158,7 @@ public class TileGenericPipe extends TileEntity
                     }
                 } catch (Exception e) {
                     BCLog.logger.warn("Failed to load side state");
-                    e.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in TileGenericPipe", e);
                 }
             }
 

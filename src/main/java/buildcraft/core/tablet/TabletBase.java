@@ -17,8 +17,11 @@ public abstract class TabletBase implements ITablet {
     protected TabletBase() {}
 
     public void tick(float time) {
-        if (programs.size() > 0) {
-            programs.getLast().tick(time);
+        synchronized (programs) {
+            TabletProgram program = programs.peekLast();
+            if (program != null) {
+                program.tick(time);
+            }
         }
     }
 
@@ -43,7 +46,9 @@ public abstract class TabletBase implements ITablet {
             BCLog.logger.error("Factory could not create program on side CLIENT: " + name);
             return false;
         }
-        programs.add(program);
+        synchronized (programs) {
+            programs.add(program);
+        }
         return true;
     }
 
@@ -52,8 +57,13 @@ public abstract class TabletBase implements ITablet {
     protected boolean receiveMessageInternal(NBTTagCompound compound) {
         if (compound.hasKey("__program")) {
             compound.removeTag("__program");
-            if (programs.getLast() != null) {
-                programs.getLast().receiveMessage(compound);
+            synchronized (programs) {
+                TabletProgram program = programs.peekLast();
+                if (program == null) {
+                    // A message for a program that is not running any more (or was never launched).
+                    return false;
+                }
+                program.receiveMessage(compound);
             }
             return true;
         } else {

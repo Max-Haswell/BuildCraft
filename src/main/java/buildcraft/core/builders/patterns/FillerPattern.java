@@ -16,6 +16,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
 import buildcraft.api.blueprints.SchematicMask;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.filler.IFillerPattern;
 import buildcraft.api.statements.IStatement;
 import buildcraft.api.statements.IStatementParameter;
@@ -161,7 +162,7 @@ public abstract class FillerPattern implements IFillerPattern {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in FillerPattern", e);
             return null;
         }
 

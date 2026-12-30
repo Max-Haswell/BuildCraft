@@ -11,6 +11,7 @@ import net.minecraft.network.INetHandler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.core.lib.network.Packet;
 import buildcraft.core.lib.network.PacketHandler;
 import buildcraft.core.lib.network.PacketSlotChange;
@@ -39,7 +40,7 @@ public class PacketHandlerSilicon extends PacketHandler {
                     break;
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
+            BCLog.logger.error("Unexpected exception in PacketHandlerSilicon", ex);
         }
     }
 

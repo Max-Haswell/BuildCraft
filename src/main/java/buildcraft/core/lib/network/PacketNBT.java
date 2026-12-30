@@ -17,6 +17,11 @@ import io.netty.buffer.ByteBuf;
 
 public class PacketNBT extends PacketCoordinates {
 
+    /**
+     * Sanity limit for NBT read from the network. Anything bigger is rejected instead of being allocated.
+     */
+    private static final int MAX_NBT_BYTES = 16 * 1024 * 1024;
+
     private NBTTagCompound nbttagcompound;
 
     public PacketNBT() {}
@@ -30,30 +35,55 @@ public class PacketNBT extends PacketCoordinates {
     public void writeData(ByteBuf data) {
         super.writeData(data);
 
-        try {
-            byte[] compressed = CompressedStreamTools.compress(nbttagcompound);
-            if (compressed.length > 65535) {
-                BCLog.logger.error("NBT data is too large (" + compressed.length + " > 65535)! Please report!");
-            }
-            data.writeShort(compressed.length);
-            data.writeBytes(compressed);
-        } catch (IOException e) {
-            e.printStackTrace();
+        if (nbttagcompound == null) {
+            data.writeInt(0);
+            return;
         }
+
+        byte[] compressed;
+        try {
+            compressed = CompressedStreamTools.compress(nbttagcompound);
+        } catch (IOException e) {
+            BCLog.logger.error("Could not compress NBT for a packet, sending an empty one instead", e);
+            data.writeInt(0);
+            return;
+        }
+
+        if (compressed.length > MAX_NBT_BYTES) {
+            // Writing the length as a short used to silently truncate the payload and corrupt the packet.
+            BCLog.logger.error(
+                    "Refusing to send NBT of {} bytes (limit {}); sending an empty one instead",
+                    compressed.length,
+                    MAX_NBT_BYTES);
+            data.writeInt(0);
+            return;
+        }
+
+        data.writeInt(compressed.length);
+        data.writeBytes(compressed);
     }
 
     @Override
     public void readData(ByteBuf data) {
         super.readData(data);
 
-        int length = data.readUnsignedShort();
+        int length = data.readInt();
+        if (length < 0 || length > MAX_NBT_BYTES || data.readableBytes() < length) {
+            throw new IllegalArgumentException(
+                    "Invalid NBT payload length " + length + " (buffer has " + data.readableBytes() + " bytes)");
+        }
+        if (length == 0) {
+            this.nbttagcompound = null;
+            return;
+        }
+
         byte[] compressed = new byte[length];
         data.readBytes(compressed);
 
         try {
             this.nbttagcompound = CompressedStreamTools.func_152457_a(compressed, NBTSizeTracker.field_152451_a);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not read NBT from a packet", e);
         }
     }
 

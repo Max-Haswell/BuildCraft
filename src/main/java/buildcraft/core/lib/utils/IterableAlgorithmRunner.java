@@ -8,6 +8,8 @@ package buildcraft.core.lib.utils;
 
 import java.util.Date;
 
+import buildcraft.api.core.BCLog;
+
 public class IterableAlgorithmRunner extends Thread {
 
     private final IIterableAlgorithm pathFinding;
@@ -44,7 +46,7 @@ public class IterableAlgorithmRunner extends Thread {
                 sleep(timeToWait);
             }
         } catch (Throwable t) {
-            t.printStackTrace();
+            BCLog.logger.error("Unexpected exception in IterableAlgorithmRunner", t);
         } finally {
             done = true;
         }

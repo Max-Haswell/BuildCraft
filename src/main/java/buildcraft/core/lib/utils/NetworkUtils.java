@@ -1,7 +1,7 @@
 package buildcraft.core.lib.utils;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -9,40 +9,53 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 
+import buildcraft.api.core.BCLog;
 import io.netty.buffer.ByteBuf;
 
 public final class NetworkUtils {
 
+    /**
+     * Size limits for everything read from a network buffer. All lengths are supplied by the remote side, so they must
+     * be validated before being used for an allocation.
+     */
+    private static final int MAX_STRING_BYTES = 64 * 1024;
+
+    private static final int MAX_NBT_BYTES = 16 * 1024 * 1024;
+
+    private static final int MAX_BYTE_ARRAY_BYTES = 64 * 1024 * 1024;
+
     private NetworkUtils() {}
 
-    public static void writeUTF(ByteBuf data, String str) {
-        try {
-            if (str == null) {
-                data.writeInt(0);
-                return;
-            }
-            byte[] b = str.getBytes("UTF-8");
-            data.writeInt(b.length);
-            data.writeBytes(b);
-        } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
-            data.writeInt(0);
+    private static int readLength(ByteBuf data, String what, int max) {
+        int length = data.readInt();
+        if (length < 0 || length > max) {
+            throw new IllegalArgumentException("Invalid " + what + " length " + length + " (allowed 0.." + max + ")");
         }
+        if (data.readableBytes() < length) {
+            throw new IllegalArgumentException(
+                    "Truncated " + what + ": declared " + length + " bytes, only " + data.readableBytes() + " left");
+        }
+        return length;
+    }
+
+    public static void writeUTF(ByteBuf data, String str) {
+        if (str == null) {
+            data.writeInt(0);
+            return;
+        }
+        byte[] b = str.getBytes(StandardCharsets.UTF_8);
+        data.writeInt(b.length);
+        data.writeBytes(b);
     }
 
     public static String readUTF(ByteBuf data) {
-        try {
-            int len = data.readInt();
-            if (len == 0) {
-                return "";
-            }
-            byte[] b = new byte[len];
-            data.readBytes(b);
-            return new String(b, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
-            return null;
+        int len = readLength(data, "string", MAX_STRING_BYTES);
+        if (len == 0) {
+            return "";
         }
+        byte[] b = new byte[len];
+        data.readBytes(b);
+        return new String(b, StandardCharsets.UTF_8);
     }
 
     public static void writeNBT(ByteBuf data, NBTTagCompound nbt) {
@@ -51,18 +64,22 @@ public final class NetworkUtils {
             data.writeInt(compressed.length);
             data.writeBytes(compressed);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not write NBT to a packet, sending an empty one instead", e);
+            data.writeInt(0);
         }
     }
 
     public static NBTTagCompound readNBT(ByteBuf data) {
+        int length = readLength(data, "nbt", MAX_NBT_BYTES);
+        if (length == 0) {
+            return null;
+        }
+        byte[] compressed = new byte[length];
+        data.readBytes(compressed);
         try {
-            int length = data.readInt();
-            byte[] compressed = new byte[length];
-            data.readBytes(compressed);
             return CompressedStreamTools.func_152457_a(compressed, NBTSizeTracker.field_152451_a);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not read NBT from a packet", e);
             return null;
         }
     }
@@ -105,7 +122,8 @@ public final class NetworkUtils {
     }
 
     public static byte[] readByteArray(ByteBuf stream) {
-        byte[] data = new byte[stream.readInt()];
+        int length = readLength(stream, "byte array", MAX_BYTE_ARRAY_BYTES);
+        byte[] data = new byte[length];
         stream.readBytes(data, 0, data.length);
         return data;
     }
