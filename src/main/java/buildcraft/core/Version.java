@@ -288,6 +288,11 @@ public class Version implements Runnable {
     }
 
     private static int parseInt(String value) {
+        // Git tags are commonly written as "v1.2.3", so tolerate the prefix instead of treating it as zero.
+        if (!value.isEmpty() && (value.charAt(0) == 'v' || value.charAt(0) == 'V')) {
+            value = value.substring(1);
+        }
+
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {

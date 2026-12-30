@@ -22,6 +22,12 @@ public class VersionTest {
     }
 
     @Test
+    public void toleratesTheVPrefix() {
+        assertEquals(0, Version.compareVersions("v1.0.0", "1.0.0"));
+        assertTrue(Version.compareVersions("v1.10.0", "v1.9.0") > 0);
+    }
+
+    @Test
     public void doesNotBlowUpOnSuffixes() {
         // "7.1.24-pre1" style tags are still comparable, unknown parts count as zero.
         assertEquals(0, Version.compareVersions("7.1.x", "7.1.0"));
