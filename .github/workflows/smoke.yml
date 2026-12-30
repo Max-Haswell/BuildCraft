@@ -1,9 +1,0 @@
-name: Smoke test
-on:
-  push:
-    branches: [ arena/9615720d-buildcraft ]
-jobs:
-  smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "actions are alive"

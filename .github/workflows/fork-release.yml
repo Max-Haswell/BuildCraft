@@ -1,0 +1,88 @@
+# Release build for this fork: builds the mod from a version tag and publishes a GitHub release.
+#
+# See the comment in fork-ci.yml for why the GTNH shared workflows cannot be used here.
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)publish
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve the version
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.version.outputs.tag }}
+          fetch-depth: 32
+
+      - name: Set up JDKs
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            8
+            17
+            21
+            25
+          distribution: zulu
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Set up the workspace
+        run: ./gradlew --build-cache --stacktrace setupCIWorkspace
+
+      - name: Build the mod
+        run: ./gradlew --build-cache --stacktrace assemble
+
+      - name: Show the produced artifacts
+        run: ls -la build/libs
+
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          NOTES=".changelogs/${TAG}.md"
+          if [[ -f "$NOTES" ]]; then
+            echo "Using $NOTES"
+          else
+            NOTES="$(mktemp --suffix=.md)"
+            gh api --method POST -H "Accept: application/vnd.github+json" \
+              "/repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+              -f tag_name="${TAG}" --jq .body > "$NOTES"
+          fi
+          echo "NOTES_FILE=$NOTES" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release delete --yes "$TAG" || true
+          gh release create "$TAG" -F "$NOTES_FILE" --title "$TAG" --latest ./build/libs/*.jar
