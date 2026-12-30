@@ -51,13 +51,31 @@ jobs:
       - name: Unit tests
         run: ./gradlew --build-cache --stacktrace test
 
+      - name: Assert the unit tests actually ran
+        run: |
+          shopt -s nullglob
+          reports=(build/test-results/test/*.xml)
+          if (( ${#reports[@]} == 0 )); then
+            echo "::error::The test task produced no reports"
+            exit 1
+          fi
+          total=$(grep -ho 'tests="[0-9]*"' "${reports[@]}" | sed 's/[^0-9]//g' | awk '{sum += $1} END {print sum + 0}')
+          echo "Tests executed: $total"
+          if (( total < 4 )); then
+            echo "::error::Expected at least 4 tests, got $total"
+            exit 1
+          fi
+
       - name: Spotless (informational)
         continue-on-error: true
         run: ./gradlew --stacktrace spotlessCheck
+
+      - name: Show the produced artifacts
+        run: ls -la build/libs
 
       - name: Upload the jar
         uses: actions/upload-artifact@v4
         with:
           name: buildcraft-jar
           path: build/libs/*.jar
-          if-no-files-found: warn
+          if-no-files-found: error
