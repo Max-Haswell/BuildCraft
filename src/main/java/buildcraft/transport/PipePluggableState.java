@@ -2,6 +2,7 @@ package buildcraft.transport;
 
 import net.minecraftforge.common.util.ForgeDirection;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.ISerializable;
 import buildcraft.api.transport.PipeManager;
 import buildcraft.api.transport.pluggable.PipePluggable;
@@ -54,7 +55,7 @@ public class PipePluggableState implements ISerializable {
                         pluggables[dir.ordinal()] = p;
                     }
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in PipePluggableState", e);
                 }
                 if (pluggables[dir.ordinal()] != null) {
                     pluggables[dir.ordinal()].readData(data);

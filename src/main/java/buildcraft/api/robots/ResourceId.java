@@ -8,6 +8,8 @@ package buildcraft.api.robots;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import buildcraft.api.core.BCLog;
+
 public abstract class ResourceId {
 
     protected ResourceId() {}
@@ -33,7 +35,7 @@ public abstract class ResourceId {
 
             return id;
         } catch (Throwable e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in ResourceId", e);
         }
 
         return null;

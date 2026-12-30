@@ -146,13 +146,13 @@ public final class SchematicRegistry implements ISchematicRegistry {
             s.block = block;
             return s;
         } catch (IllegalAccessException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (IllegalArgumentException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (InvocationTargetException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (InstantiationException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         }
 
         return null;
@@ -169,13 +169,13 @@ public final class SchematicRegistry implements ISchematicRegistry {
             s.entity = entityClass;
             return s;
         } catch (IllegalAccessException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (IllegalArgumentException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (InvocationTargetException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         } catch (InstantiationException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in SchematicRegistry", e);
         }
 
         return null;

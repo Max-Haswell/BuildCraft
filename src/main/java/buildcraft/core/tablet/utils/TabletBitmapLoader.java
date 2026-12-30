@@ -2,6 +2,7 @@ package buildcraft.core.tablet.utils;
 
 import java.io.InputStream;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.tablet.TabletBitmap;
 
 public final class TabletBitmapLoader {
@@ -23,7 +24,7 @@ public final class TabletBitmapLoader {
             }
             return bitmap;
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletBitmapLoader", e);
             return null;
         }
     }

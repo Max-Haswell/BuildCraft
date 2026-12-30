@@ -22,6 +22,7 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.BlockFluidBase;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.BlockIndex;
 
 public class SchematicBlock extends SchematicBlockBase {
@@ -160,7 +161,7 @@ public class SchematicBlock extends SchematicBlockBase {
                 } catch (MappingNotFoundException e) {
                     defaultPermission = BuildingPermission.CREATIVE_ONLY;
                 } catch (Throwable t) {
-                    t.printStackTrace();
+                    BCLog.logger.error("Unexpected exception in SchematicBlock", t);
                     defaultPermission = BuildingPermission.CREATIVE_ONLY;
                 }
             }

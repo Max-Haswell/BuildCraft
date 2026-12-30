@@ -17,6 +17,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import buildcraft.api.blueprints.SchematicBlock;
 import buildcraft.api.blueprints.SchematicFluid;
+import buildcraft.api.core.BCLog;
 import buildcraft.builders.schematics.SchematicStairs;
 import buildcraft.core.blueprints.SchematicRegistry;
 import buildcraft.core.builders.schematics.SchematicBlockFloored;
@@ -77,7 +78,7 @@ public final class HeuristicBlockDetection {
                                     }
                             }
                         } catch (Exception e) {
-                            e.printStackTrace();
+                            BCLog.logger.error("Unexpected exception in HeuristicBlockDetection", e);
                         }
                     } catch (Exception e) {
 

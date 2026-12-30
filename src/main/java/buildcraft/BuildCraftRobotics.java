@@ -24,6 +24,7 @@ import net.minecraftforge.common.MinecraftForge;
 import buildcraft.api.blueprints.BuilderAPI;
 import buildcraft.api.blueprints.SchematicTile;
 import buildcraft.api.boards.RedstoneBoardRegistry;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.lists.ListRegistry;
 import buildcraft.api.recipes.BuildcraftRecipeRegistry;
 import buildcraft.api.robots.RobotManager;
@@ -614,7 +615,7 @@ public class BuildCraftRobotics extends BuildCraftMod {
         try {
             f.mkdirs();
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BuildCraftRobotics", e);
         }
 
         stopMapManager();

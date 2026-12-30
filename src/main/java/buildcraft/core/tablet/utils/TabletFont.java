@@ -6,6 +6,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.tablet.TabletBitmap;
 import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
@@ -180,7 +181,7 @@ public final class TabletFont {
             int hi = stream.read();
             return hi << 8 | stream.read();
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletFont", e);
             return 0;
         }
     }
@@ -202,7 +203,7 @@ public final class TabletFont {
             i = (i << 8) | stream.read();
             return i;
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletFont", e);
             return 0;
         }
     }
@@ -213,7 +214,7 @@ public final class TabletFont {
             stream.read(data);
             return new String(data, "ASCII");
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletFont", e);
             return "";
         }
     }
@@ -225,7 +226,7 @@ public final class TabletFont {
                     TabletFont.class.getClassLoader().getResourceAsStream("assets/buildcraftcore/tablet/test.pf2"));
             font.draw(bitmap, "Hello World!", 1, 1, 4);
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in TabletFont", e);
         }
     }
 }

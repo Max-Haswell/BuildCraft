@@ -155,9 +155,9 @@ public final class StatementManager {
         try {
             return param.newInstance();
         } catch (InstantiationException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in StatementManager", e);
         } catch (IllegalAccessException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in StatementManager", e);
         } catch (Error error) {
             BCLog.logErrorAPI(error, IStatementParameter.class);
             throw error;

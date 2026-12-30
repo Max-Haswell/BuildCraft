@@ -1,5 +1,7 @@
 package buildcraft.core.lib.utils;
 
+import java.util.Map;
+
 import buildcraft.core.lib.network.ChannelHandler;
 import buildcraft.core.lib.network.Packet;
 import cpw.mods.fml.common.network.FMLEmbeddedChannel;
@@ -13,22 +15,21 @@ public final class ThreadSafeUtils {
     private ThreadSafeUtils() {}
 
     /**
-     * This function assumes that you're using BC's ChannelHandler system, which only has one channel handler. This
-     * might get very messy otherwise. TODO: HACK - Can we rewrite this for BC 7.1 along with the whole network system
-     * to be somewhat more sane? Please?
-     *
-     * @param packet
-     * @param channel
-     * @return
+     * Builds a ready to send packet for the given channel. This is called from the BuildCraft packet sender thread, so
+     * it must not touch the Netty pipeline: the discriminator of every registered packet class is published on the
+     * channel as an attribute when the handler is added.
      */
     public static net.minecraft.network.Packet generatePacketFrom(Packet packet, FMLEmbeddedChannel channel) {
-        ByteBuf data = Unpooled.buffer();
-        for (io.netty.channel.ChannelHandler h : channel.pipeline().toMap().values()) {
-            if (h instanceof ChannelHandler) {
-                data.writeByte(((ChannelHandler) h).getDiscriminator(packet.getClass()));
-                break;
-            }
+        Map<Class<? extends Packet>, Byte> discriminators = channel.attr(ChannelHandler.DISCRIMINATORS).get();
+        Byte discriminator = discriminators == null ? null : discriminators.get(packet.getClass());
+
+        if (discriminator == null) {
+            throw new IllegalArgumentException(
+                    "Packet class is not registered on this channel: " + packet.getClass().getName());
         }
+
+        ByteBuf data = Unpooled.buffer();
+        data.writeByte(discriminator);
         packet.writeData(data);
         return new FMLProxyPacket(data.copy(), channel.attr(NetworkRegistry.FML_CHANNEL).get());
     }

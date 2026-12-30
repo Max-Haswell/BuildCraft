@@ -15,6 +15,7 @@ import net.minecraft.util.ResourceLocation;
 
 import buildcraft.api.boards.RedstoneBoardRobot;
 import buildcraft.api.boards.RedstoneBoardRobotNBT;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.robots.EntityRobotBase;
 import buildcraft.core.DefaultProps;
 import buildcraft.core.lib.utils.StringUtils;
@@ -41,7 +42,7 @@ public class BCBoardNBT extends RedstoneBoardRobotNBT {
         try {
             boardInitLocal = board.getConstructor(EntityRobotBase.class);
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BCBoardNBT", e);
             boardInitLocal = null;
         }
         this.boardInit = boardInitLocal;
@@ -65,7 +66,7 @@ public class BCBoardNBT extends RedstoneBoardRobotNBT {
         try {
             return boardInit.newInstance(robot);
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Unexpected exception in BCBoardNBT", e);
             return null;
         }
     }

@@ -152,7 +152,7 @@ public class BuildingSlotBlock extends BuildingSlot {
 
                 return true;
             } catch (Throwable t) {
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BuildingSlotBlock", t);
                 context.world().setBlockToAir(x, y, z);
                 return false;
             }

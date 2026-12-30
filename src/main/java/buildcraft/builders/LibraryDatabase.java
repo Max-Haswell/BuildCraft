@@ -215,9 +215,9 @@ public class LibraryDatabase {
 
                 return NBTUtils.load(data);
             } catch (FileNotFoundException e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in LibraryDatabase", e);
             } catch (IOException e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in LibraryDatabase", e);
             }
         }
 

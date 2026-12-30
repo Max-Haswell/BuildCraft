@@ -6,10 +6,12 @@
  */
 package buildcraft;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicLong;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -32,8 +34,17 @@ import cpw.mods.fml.relauncher.Side;
 
 public class BuildCraftMod {
 
+    /**
+     * Bounded on purpose: if the server cannot keep up, dropping packets is far better than growing the queue until
+     * the JVM runs out of memory. Pipe updates are re-sent every tick anyway.
+     */
+    private static final int MAX_QUEUED_PACKETS = 8192;
+
+    /** How long the snapshot of the player list is reused before it is rebuilt. */
+    private static final long PLAYER_LIST_CACHE_MS = 50L;
+
     private static final PacketSender sender = new PacketSender();
-    private static final Thread senderThread = new Thread(sender);
+    private static final Thread senderThread = new Thread(sender, "BuildCraft packet sender thread");
 
     public EnumMap<Side, FMLEmbeddedChannel> channels;
 
@@ -122,48 +133,84 @@ public class BuildCraftMod {
 
     static class PacketSender implements Runnable {
 
-        private final BlockingQueue<SendRequest> packets = new LinkedBlockingQueue<>();
+        private final BlockingQueue<SendRequest> packets = new ArrayBlockingQueue<>(MAX_QUEUED_PACKETS);
+        private final AtomicLong droppedPackets = new AtomicLong();
+
+        private List<EntityPlayerMP> cachedPlayers;
+        private long cachedPlayersAt;
 
         @Override
         public void run() {
             while (true) {
                 try {
-                    SendRequest r = packets.take();
-                    net.minecraft.network.Packet p = ThreadSafeUtils
-                            .generatePacketFrom(r.packet, r.source.channels.get(Side.SERVER));
-                    List<EntityPlayerMP> playerList = MinecraftServer.getServer()
-                            .getConfigurationManager().playerEntityList;
-                    for (EntityPlayerMP player : playerList.toArray(new EntityPlayerMP[playerList.size()])) {
-                        if (r.isValid(player)) {
-                            NetHandlerPlayServer handler = player.playerNetServerHandler;
-                            if (handler == null) {
-                                continue;
-                            }
-
-                            NetworkManager manager = handler.netManager;
-                            if (manager == null || !manager.isChannelOpen()) {
-                                continue;
-                            }
-
-                            manager.scheduleOutboundPacket(p);
-                        }
-                    }
+                    send(packets.take());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
                 } catch (Exception e) {
-                    BCLog.logger
-                            .error("The BuildCraft packet sender thread raised an exception! Please report to GitHub.");
-                    e.printStackTrace();
+                    // Never let a single broken packet kill the sender thread.
+                    BCLog.logger.error("The BuildCraft packet sender thread raised an exception!", e);
                 }
             }
         }
 
-        public boolean add(SendRequest r) {
-            return packets.offer(r);
+        private void send(SendRequest request) {
+            MinecraftServer server = MinecraftServer.getServer();
+            if (server == null || server.getConfigurationManager() == null) {
+                return;
+            }
+
+            net.minecraft.network.Packet packet = ThreadSafeUtils
+                    .generatePacketFrom(request.packet, request.source.channels.get(Side.SERVER));
+
+            for (EntityPlayerMP player : getPlayers(server)) {
+                if (!request.isValid(player)) {
+                    continue;
+                }
+
+                NetHandlerPlayServer handler = player.playerNetServerHandler;
+                if (handler == null) {
+                    continue;
+                }
+
+                NetworkManager manager = handler.netManager;
+                if (manager == null || !manager.isChannelOpen()) {
+                    continue;
+                }
+
+                manager.scheduleOutboundPacket(packet);
+            }
+        }
+
+        private List<EntityPlayerMP> getPlayers(MinecraftServer server) {
+            long now = System.currentTimeMillis();
+
+            if (cachedPlayers == null || now - cachedPlayersAt > PLAYER_LIST_CACHE_MS) {
+                // Snapshot: the original list must not be iterated while players join or leave.
+                cachedPlayers = new ArrayList<>(server.getConfigurationManager().playerEntityList);
+                cachedPlayersAt = now;
+            }
+
+            return cachedPlayers;
+        }
+
+        public boolean add(SendRequest request) {
+            if (packets.offer(request)) {
+                return true;
+            }
+
+            long dropped = droppedPackets.incrementAndGet();
+            if (dropped == 1 || dropped % 1000 == 0) {
+                BCLog.logger.warn(
+                        "The BuildCraft packet queue is full, {} packet(s) have been dropped so far",
+                        dropped);
+            }
+            return false;
         }
     }
 
     static {
         senderThread.setDaemon(true);
-        senderThread.setName("BuildCraft packet sender thread");
         senderThread.start();
     }
 
@@ -204,7 +251,7 @@ public class BuildCraftMod {
             channels.get(Side.CLIENT).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(OutboundTarget.TOSERVER);
             channels.get(Side.CLIENT).writeOutbound(packet);
         } catch (Exception e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not send a packet to the server", e);
         }
     }
 }

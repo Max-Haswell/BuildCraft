@@ -14,6 +14,7 @@ import net.minecraft.network.INetHandler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.ISerializable;
 import buildcraft.core.lib.network.command.PacketCommand;
 import buildcraft.core.network.PacketIds;
@@ -64,7 +65,10 @@ public class PacketHandler extends SimpleChannelInboundHandler<Packet> {
     protected void channelRead0(ChannelHandlerContext ctx, Packet packet) {
         try {
             INetHandler netHandler = ctx.channel().attr(NetworkRegistry.NET_HANDLER).get();
-            EntityPlayer player = CoreProxy.proxy.getPlayerFromNetHandler(netHandler);
+            EntityPlayer player = netHandler == null ? null : CoreProxy.proxy.getPlayerFromNetHandler(netHandler);
+            if (player == null || player.worldObj == null) {
+                return;
+            }
 
             int packetID = packet.getID();
 
@@ -88,6 +92,10 @@ public class PacketHandler extends SimpleChannelInboundHandler<Packet> {
                     PacketTileState pkt = (PacketTileState) packet;
                     World world = player.worldObj;
 
+                    if (!world.blockExists(pkt.posX, pkt.posY, pkt.posZ)) {
+                        break;
+                    }
+
                     TileEntity tile = world.getTileEntity(pkt.posX, pkt.posY, pkt.posZ);
 
                     if (tile instanceof ISyncedTile) {
@@ -108,7 +116,7 @@ public class PacketHandler extends SimpleChannelInboundHandler<Packet> {
                 }
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
+            BCLog.logger.error("Unexpected exception in PacketHandler", ex);
         }
     }
 }

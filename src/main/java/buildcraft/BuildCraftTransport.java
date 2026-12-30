@@ -631,7 +631,7 @@ public class BuildCraftTransport extends BuildCraftMod {
                 }
                 writer.close();
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in BuildCraftTransport", e);
             }
         }
 

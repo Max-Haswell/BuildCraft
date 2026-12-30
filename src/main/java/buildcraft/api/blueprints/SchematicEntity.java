@@ -20,6 +20,7 @@ import net.minecraft.nbt.NBTTagFloat;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.Position;
 
 public class SchematicEntity extends Schematic {
@@ -151,7 +152,7 @@ public class SchematicEntity extends Schematic {
                     defaultPermission = BuildingPermission.CREATIVE_ONLY;
                 }
             } catch (Throwable t) {
-                t.printStackTrace();
+                BCLog.logger.error("Unexpected exception in SchematicEntity", t);
                 defaultPermission = BuildingPermission.CREATIVE_ONLY;
             }
         }

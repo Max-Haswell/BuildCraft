@@ -1,5 +1,6 @@
 package buildcraft.core.tablet;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.api.tablet.ITablet;
 import buildcraft.api.tablet.TabletBitmap;
 import buildcraft.api.tablet.TabletProgram;
@@ -55,7 +56,7 @@ public class TabletProgramMenu extends TabletProgram {
                     y += font.getHeight() + 1;
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                BCLog.logger.error("Unexpected exception in TabletProgramMenu", e);
             }
             tablet.refreshScreen(bitmap);
 

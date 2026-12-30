@@ -35,27 +35,42 @@ public class PacketTabletMessage extends Packet {
     @Override
     public void readData(ByteBuf data) {
         int length = data.readUnsignedShort();
+        if (length == 0 || data.readableBytes() < length) {
+            BCLog.logger.warn("Ignored malformed tablet message ({} bytes declared)", length);
+            return;
+        }
+
         byte[] compressed = new byte[length];
         data.readBytes(compressed);
 
         try {
             this.tag = CompressedStreamTools.func_152457_a(compressed, NBTSizeTracker.field_152451_a);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not read a tablet message", e);
         }
     }
 
     @Override
     public void writeData(ByteBuf data) {
+        byte[] compressed;
         try {
-            byte[] compressed = CompressedStreamTools.compress(tag);
-            if (compressed.length > 65535) {
-                BCLog.logger.error("NBT data is too large (" + compressed.length + " > 65535)! Please report!");
-            }
-            data.writeShort(compressed.length);
-            data.writeBytes(compressed);
+            compressed = CompressedStreamTools.compress(tag);
         } catch (IOException e) {
-            e.printStackTrace();
+            BCLog.logger.error("Could not compress a tablet message", e);
+            data.writeShort(0);
+            return;
         }
+
+        if (compressed.length > 65535) {
+            // writeShort would silently truncate the payload and corrupt the packet.
+            BCLog.logger.error(
+                    "Refusing to send a tablet message of {} bytes (the packet format allows 65535); dropping it",
+                    compressed.length);
+            data.writeShort(0);
+            return;
+        }
+
+        data.writeShort(compressed.length);
+        data.writeBytes(compressed);
     }
 }

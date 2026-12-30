@@ -1,50 +1,85 @@
 package buildcraft.core.tablet.manager;
 
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import net.minecraft.entity.player.EntityPlayer;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.core.tablet.TabletServer;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
+/**
+ * Keeps one tablet per player. Both the network threads (packet handling) and the server thread (ticking, logout)
+ * touch this map, so it has to be concurrent and every worker thread has to be shut down cooperatively.
+ */
 public class TabletManagerServer {
 
     public static final TabletManagerServer INSTANCE = new TabletManagerServer();
 
-    private final HashMap<EntityPlayer, TabletThread> threads = new HashMap<>();
+    private final ConcurrentMap<EntityPlayer, TabletThread> tablets = new ConcurrentHashMap<>();
+    private final ConcurrentMap<EntityPlayer, Thread> workers = new ConcurrentHashMap<>();
+
+    public TabletThread getIfPresent(EntityPlayer player) {
+        return tablets.get(player);
+    }
 
     public TabletServer get(EntityPlayer player) {
-        if (!threads.containsKey(player)) {
-            TabletServer tablet = new TabletServer(player);
-            TabletThread thread = new TabletThread(tablet);
-            threads.put(player, thread);
-            new Thread(thread).start();
+        TabletThread tabletThread = tablets.get(player);
+
+        if (tabletThread == null) {
+            TabletThread created = new TabletThread(new TabletServer(player));
+
+            // putIfAbsent: two network threads may race for the same player.
+            tabletThread = tablets.putIfAbsent(player, created);
+            if (tabletThread == null) {
+                tabletThread = created;
+                Thread worker = new Thread(created, "BuildCraft tablet (" + player.getCommandSenderName() + ")");
+                worker.setDaemon(true);
+                workers.put(player, worker);
+                worker.start();
+            }
         }
-        return (TabletServer) threads.get(player).getTablet();
+
+        return (TabletServer) tabletThread.getTablet();
     }
 
     public void onServerStopping() {
-        for (TabletThread thread : threads.values()) {
-            thread.stop();
+        for (Map.Entry<EntityPlayer, TabletThread> entry : tablets.entrySet()) {
+            stop(entry.getKey());
         }
-        threads.clear();
+        tablets.clear();
+        workers.clear();
     }
 
     @SubscribeEvent
     public void serverTick(TickEvent.ServerTickEvent event) {
-        for (TabletThread thread : threads.values()) {
+        for (TabletThread thread : tablets.values()) {
             thread.tick(0.05F);
         }
     }
 
     @SubscribeEvent
     public void playerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        TabletThread thread = threads.get(event.player);
+        stop(event.player);
+    }
+
+    private void stop(EntityPlayer player) {
+        TabletThread thread = tablets.remove(player);
         if (thread != null) {
             thread.stop();
-            threads.remove(event.player);
+        }
+
+        Thread worker = workers.remove(player);
+        if (worker != null) {
+            worker.interrupt();
+        }
+
+        if (thread != null || worker != null) {
+            BCLog.logger.debug("Stopped the tablet of {}", player.getCommandSenderName());
         }
     }
 }

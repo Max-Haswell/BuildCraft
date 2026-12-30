@@ -74,7 +74,11 @@ public class PacketCommand extends Packet {
     @Override
     public void readData(ByteBuf data) {
         command = NetworkUtils.readUTF(data);
-        handler = targets.get(data.readUnsignedByte());
+        int targetIndex = data.readUnsignedByte();
+        if (targetIndex < 0 || targetIndex >= targets.size()) {
+            throw new IllegalArgumentException("Invalid command target index " + targetIndex);
+        }
+        handler = targets.get(targetIndex);
         stream = data; // for further reading
     }
 
