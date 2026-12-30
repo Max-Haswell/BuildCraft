@@ -518,7 +518,8 @@ data.writeShort(compressed.length);   // ← запись продолжаетс
 `uses: GTNewHorizons/GTNH-Actions-Workflows/...@master`. В этом репозитории такие вызовы запрещены политикой
 доступных actions, поэтому каждый запуск заканчивался `startup_failure` ещё до создания job'ов (проверено: пустой
 `Smoke test` из обычного `run:` проходит, а оба GTNH-workflow'а падают на старте). Эти два файла удалены и заменены
-на самодостаточные:
+на самодостаточные (заодно удалены `label-test.yml`, `label-test-review-refresh.yml` и `optimize-images.yml` —
+они точно так же вызывают workflow'ы из `GTNewHorizons/*` и не могут работать в форке):
 
 * `.github/workflows/fork-ci.yml` — на PR и на push в `master`/`main`/`release/**`: `setupCIWorkspace` → `assemble`
   → `test` → проверка, что тесты **действительно выполнились** (минимум 4 отчёта в `build/test-results/test/`) →
