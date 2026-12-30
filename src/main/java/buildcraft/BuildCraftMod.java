@@ -7,6 +7,7 @@
 package buildcraft;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -85,6 +86,11 @@ public class BuildCraftMod {
         }
 
         boolean isValid(EntityPlayer player) {
+            if (entity.worldObj == null) {
+                // The entity was unloaded or removed before the packet reached the front of the queue.
+                return false;
+            }
+
             if (player.worldObj.equals(entity.worldObj)) {
                 if (player.worldObj instanceof WorldServer) {
                     return ((WorldServer) player.worldObj).getEntityTracker().getTrackingPlayers(entity)
@@ -186,9 +192,16 @@ public class BuildCraftMod {
             long now = System.currentTimeMillis();
 
             if (cachedPlayers == null || now - cachedPlayersAt > PLAYER_LIST_CACHE_MS) {
-                // Snapshot: the original list must not be iterated while players join or leave.
-                cachedPlayers = new ArrayList<>(server.getConfigurationManager().playerEntityList);
-                cachedPlayersAt = now;
+                try {
+                    // Snapshot: the original list must not be iterated while players join or leave.
+                    cachedPlayers = new ArrayList<>(server.getConfigurationManager().playerEntityList);
+                    cachedPlayersAt = now;
+                } catch (RuntimeException e) {
+                    // The list was modified while it was being copied; keep the previous snapshot (or skip this packet).
+                    if (cachedPlayers == null) {
+                        cachedPlayers = Collections.emptyList();
+                    }
+                }
             }
 
             return cachedPlayers;
