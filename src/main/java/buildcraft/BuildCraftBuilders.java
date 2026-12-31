@@ -659,21 +659,7 @@ public class BuildCraftBuilders extends BuildCraftMod {
     public static void loadRecipes() {
         if (GTNH) return;
 
-        BCRegistry.INSTANCE.addCraftingRecipe(
-                new ItemStack(quarryBlock),
-                "ipi",
-                "gig",
-                "dDd",
-                'i',
-                "gearIron",
-                'p',
-                "dustRedstone",
-                'g',
-                "gearGold",
-                'd',
-                "gearDiamond",
-                'D',
-                Items.diamond_pickaxe);
+        // This fork deliberately ships no default quarry recipe; packs (or addons) are expected to add one.
 
         BCRegistry.INSTANCE.addCraftingRecipe(
                 new ItemStack(templateItem, 1),
