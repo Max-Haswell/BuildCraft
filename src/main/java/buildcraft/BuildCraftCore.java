@@ -208,6 +208,8 @@ public class BuildCraftCore extends BuildCraftMod {
     public static int itemLifespan = 1200;
     public static int updateFactor = 10;
     public static int builderMaxPerItemFactor = 1024;
+    /** Whether the Cauldron notice is printed on server start (see the server starting handler). */
+    public static boolean cauldronWarning = true;
     public static long longUpdateFactor = 40;
     public static BuildCraftConfiguration mainConfiguration;
     public static ConfigManager mainConfigManager;
@@ -369,6 +371,12 @@ public class BuildCraftCore extends BuildCraftMod {
                 40,
                 "How often, in ticks, should full network sync packets be sent? Increasing this might help network performance.",
                 ConfigManager.RestartRequirement.GAME).setMinValue(1);
+        mainConfigManager.register(
+                "general.cauldronWarning",
+                true,
+                "Should I explain on startup that the server runs on Cauldron (Bukkit/Spigot on top of Forge) "
+                        + "and that the tile entity cache is disabled there?",
+                ConfigManager.RestartRequirement.NONE);
         mainConfigManager.register(
                 "general.canEnginesExplode",
                 false,
@@ -716,7 +724,7 @@ public class BuildCraftCore extends BuildCraftMod {
             BuildingSlotMapIterator.MAX_PER_ITEM = builderMaxPerItemFactor;
         }
 
-        if (Utils.CAULDRON_DETECTED) {
+        if (Utils.CAULDRON_DETECTED && cauldronWarning) {
             // To people reading that code and thinking we're lying: Cauldron does not invalidate tile entities
             // properly, which breaks our tile entity cache. That is the bug, and it is also the reason for the extra
             // lag when Cauldron is installed. The banner is a single entry now: 16 separate lines in the log were
@@ -724,7 +732,8 @@ public class BuildCraftCore extends BuildCraftMod {
             BCLog.logger.warn(
                     "Cauldron (Bukkit/Spigot on top of Forge) detected: BuildCraft is primarily tested without it. "
                             + "The tile entity cache is disabled for compatibility here, so pipes and machines cost "
-                            + "more CPU than on plain Forge. Printed once per server start.");
+                            + "more CPU than on plain Forge. Printed once per server start; set "
+                            + "general.cauldronWarning=false to hide this line.");
         }
     }
 
@@ -776,6 +785,7 @@ public class BuildCraftCore extends BuildCraftMod {
             reloadConfig(ConfigManager.RestartRequirement.NONE);
         } else {
             builderMaxPerItemFactor = mainConfigManager.get("general.builderMaxIterationsPerItemFactor").getInt();
+            cauldronWarning = mainConfigManager.get("general.cauldronWarning").getBoolean();
             hideFluidNumbers = mainConfigManager.get("display.hideFluidValues").getBoolean();
             hidePowerNumbers = mainConfigManager.get("display.hidePowerValues").getBoolean();
             itemLifespan = mainConfigManager.get("general.itemLifespan").getInt();

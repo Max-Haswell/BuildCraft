@@ -109,7 +109,11 @@ public class TileFilteredBuffer extends TileBuildCraft implements IInventory {
         inventoryStorage.readFromNBT(inventoryStorageTag);
 
         NBTTagCompound inventoryFiltersTag = (NBTTagCompound) nbtTagCompound.getTag("inventoryFilters");
-        inventoryFilters.readFromNBT(inventoryFiltersTag);
+        if (inventoryFiltersTag != null) {
+            // Older saves (pre 6.0) have no filter inventory; passing null to readFromNBT used to throw and took
+            // the whole world load down with it.
+            inventoryFilters.readFromNBT(inventoryFiltersTag);
+        }
     }
 
     @Override

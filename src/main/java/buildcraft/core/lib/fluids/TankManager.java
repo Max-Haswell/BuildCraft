@@ -126,9 +126,24 @@ public class TankManager<T extends Tank> extends ForwardingList<T> implements IF
     public void readData(ByteBuf data) {
         for (Tank tank : tanks) {
             int fluidId = data.readShort();
-            if (FluidRegistry.getFluid(fluidId) != null) {
-                tank.setFluid(new FluidStack(FluidRegistry.getFluid(fluidId), data.readInt()));
-                tank.colorRenderCache = data.readInt();
+
+            if (fluidId < 0) {
+                // The writer sends a single -1 short for an empty tank.
+                tank.setFluid(null);
+                tank.colorRenderCache = 0xFFFFFF;
+                continue;
+            }
+
+            // A valid id is always followed by the amount and the colour. Both have to be consumed even when this
+            // side does not know the fluid, otherwise every following tank in the packet is read from the wrong
+            // offset.
+            int amount = data.readInt();
+            int colour = data.readInt();
+            Fluid fluid = FluidRegistry.getFluid(fluidId);
+
+            if (fluid != null) {
+                tank.setFluid(new FluidStack(fluid, amount));
+                tank.colorRenderCache = colour;
             } else {
                 tank.setFluid(null);
                 tank.colorRenderCache = 0xFFFFFF;
