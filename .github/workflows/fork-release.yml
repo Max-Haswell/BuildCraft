@@ -5,6 +5,9 @@
 # Hand-written, grouped tables live in release-notes/<tag>.md; without such a file the table is
 # generated from the commits between the previous tag and <tag>.
 #
+# Releases are numbered sequentially (v1, v2, v3 …) by the script, and the published jars are
+# renamed to match: the third tag (v1.0.2) produces "BuildCraft - v3" with "BuildCraft-v3.jar".
+#
 # See the comment in fork-ci.yml for why the GTNH shared workflows cannot be used here.
 name: Release
 
@@ -37,13 +40,41 @@ jobs:
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout
+      - name: Checkout the tag
         uses: actions/checkout@v5
         with:
           ref: ${{ steps.version.outputs.tag }}
           # tools/release_notes.py resolves the previous release tag from the local tags, so the
           # whole tag history has to be in the clone (a fetch-depth of 1 leaves only the built tag).
           fetch-depth: 0
+
+      - name: Checkout the tooling
+        uses: actions/checkout@v5
+        with:
+          # On a tag push this is the tag itself; on a manual run it is the branch the workflow
+          # runs from, which is how older tags get republished with the current notes tooling.
+          ref: ${{ github.sha }}
+          path: .ci-tooling
+          fetch-depth: 1
+
+      - name: Use the current release notes tooling
+        run: |
+          mkdir -p tools release-notes
+          cp .ci-tooling/tools/release_notes.py tools/release_notes.py
+          cp -f .ci-tooling/release-notes/*.md release-notes/ 2>/dev/null || true
+
+      - name: Keep the build tree clean
+        # GTNHGradle takes the mod version from git and appends "-dirty" to it when the working tree
+        # has changes, so the files this workflow adds must not show up as untracked.
+        run: |
+          printf '%s\n' '/.ci-tooling/' '/tools/' '/release-notes/' '/release-assets/' >> .git/info/exclude
+          git status --short
+
+      - name: Resolve the release name
+        id: name
+        run: echo "name=$(python3 tools/release_notes.py --name "${TAG}")" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
 
       - name: Set up JDKs
         uses: actions/setup-java@v5
@@ -73,6 +104,29 @@ jobs:
       - name: Show the produced artifacts
         run: ls -la build/libs
 
+      - name: Prepare the release assets
+        env:
+          NAME: ${{ steps.name.outputs.name }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-assets
+
+          for jar in build/libs/*.jar; do
+            case "$(basename "$jar")" in
+              *-sources.jar) out="BuildCraft-${NAME}-sources.jar" ;;
+              *-dev.jar)     out="BuildCraft-${NAME}-dev.jar" ;;
+              *-api.jar)     out="BuildCraft-${NAME}-api.jar" ;;
+              *)             out="BuildCraft-${NAME}.jar" ;;
+            esac
+
+            cp "$jar" "release-assets/$out"
+          done
+
+          ls -l release-assets
+          echo "::notice title=release-assets::$(find release-assets -maxdepth 1 -name '*.jar' -printf '%f ')"
+          grep -q "BuildCraft-${NAME}.jar" <(ls release-assets) || { echo "::error::no mod jar produced"; exit 1; }
+
       - name: Compose release notes
         run: python3 tools/release_notes.py "${TAG}" > "$RUNNER_TEMP/notes.md"
         env:
@@ -85,17 +139,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
+          NAME: ${{ steps.name.outputs.name }}
         run: |
           set -euo pipefail
 
-          TITLE="BuildCraft - ${TAG}"
+          TITLE="BuildCraft - ${NAME}"
 
           if gh release view "${TAG}" > /dev/null 2>&1; then
             # Re-tagging or republishing: refresh the existing page instead of failing.
             gh release edit "${TAG}" --title "${TITLE}" --notes-file "$RUNNER_TEMP/notes.md" --latest
-            gh release upload "${TAG}" ./build/libs/*.jar --clobber
+            gh release upload "${TAG}" ./release-assets/*.jar --clobber
+
+            # Drop assets from the previous naming scheme (buildcraft-vX.Y.Z*.jar).
+            gh release view "${TAG}" --json assets -q '.assets[].name' | grep -E '^buildcraft-' | while read -r old; do
+              echo "Removing the old asset ${old}"
+              gh release delete-asset "${TAG}" "${old}" --yes
+            done || true
           else
-            gh release create "${TAG}" ./build/libs/*.jar \
+            gh release create "${TAG}" ./release-assets/*.jar \
               --title "${TITLE}" \
               --notes-file "$RUNNER_TEMP/notes.md" \
               --latest

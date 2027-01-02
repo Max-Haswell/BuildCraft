@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compose the body of a GitHub Release.
 
-Usage:  python3 tools/release_notes.py <tag>  > notes.md
+Usage:  python3 tools/release_notes.py <tag>          > notes.md
+        python3 tools/release_notes.py --name <tag>    # the release name, e.g. v3
 
 The release page always has the same two sections:
 
@@ -10,6 +11,10 @@ The release page always has the same two sections:
        version tag and <tag>. If release-notes/<tag>.md exists, its content is used
        instead (that is where a hand-written, grouped table lives).
     2. "Установка" - how to install the jars from the release.
+
+Releases carry sequential names (v1, v2, v3 …) even though the tags are ordinary versions
+(v1.0.0, v1.0.1, …): the number is the position of the tag among the fork's release tags, so the
+third release is "BuildCraft - v3" and ships "BuildCraft-v3.jar".
 
 Environment: GITHUB_REPOSITORY (owner/repo) - defaults to Max-Haswell/BuildCraft.
 """
@@ -22,7 +27,7 @@ import sys
 REPO = os.environ.get("GITHUB_REPOSITORY", "Max-Haswell/BuildCraft")
 MC_VERSION = "1.7.10"
 FORGE_VERSION = "10.13.4.1614"
-MOD_JAR_PREFIX = "buildcraft"
+MOD_JAR_PREFIX = "BuildCraft"
 AUTO_LIMIT = 40  # never list the whole history on the page
 FORK_TAG = re.compile(r"^v\d+(\.\d+)*$")  # fork releases are v1, v1.0.0, v1.0.1 … (upstream tags look like 7.1.24)
 
@@ -48,6 +53,24 @@ def previous_tag(tag: str) -> str:
         if candidate and candidate != tag and FORK_TAG.match(candidate):
             return candidate
     return ""
+
+
+def release_tags() -> list:
+    """All fork release tags, ordered by version."""
+    try:
+        tags = git("tag", "--sort=v:refname").splitlines()
+    except subprocess.CalledProcessError:
+        return []
+    return [candidate for candidate in tags if candidate and FORK_TAG.match(candidate)]
+
+
+def release_name(tag: str) -> str:
+    """The sequential name of the release: the tag's position among the release tags, v1-based."""
+    tags = release_tags()
+    if tag in tags:
+        return f"v{tags.index(tag) + 1}"
+    # The tag may not exist yet when the notes are previewed locally: assume it will be the next one.
+    return f"v{len(tags) + 1}"
 
 
 def commit_rows(tag: str, prev: str) -> list:
@@ -86,7 +109,7 @@ def curated_notes(tag: str) -> str:
 
 
 def install_section(tag: str) -> str:
-    jar = f"{MOD_JAR_PREFIX}-{tag}.jar"
+    jar = f"{MOD_JAR_PREFIX}-{release_name(tag)}.jar"
     return f"""## Установка
 
 1. Скачайте `{jar}` (раздел Assets ниже).
@@ -97,6 +120,9 @@ def install_section(tag: str) -> str:
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--name":
+        print(release_name(sys.argv[2]))
+        return 0
     if len(sys.argv) != 2:
         print(__doc__, file=sys.stderr)
         return 2
