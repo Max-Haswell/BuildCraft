@@ -56,7 +56,9 @@ public class BlockConstructionMarker extends BlockMarker {
         super.onBlockPlacedBy(world, i, j, k, entityliving, stack);
 
         TileConstructionMarker tile = (TileConstructionMarker) world.getTileEntity(i, j, k);
-        tile.direction = Utils.get2dOrientation(entityliving);
+        if (tile != null) {
+            tile.direction = Utils.get2dOrientation(entityliving);
+        }
     }
 
     @Override
@@ -67,6 +69,9 @@ public class BlockConstructionMarker extends BlockMarker {
         }
 
         TileConstructionMarker marker = (TileConstructionMarker) world.getTileEntity(x, y, z);
+        if (marker == null) {
+            return false;
+        }
 
         Item equipped = entityplayer.getCurrentEquippedItem() != null ? entityplayer.getCurrentEquippedItem().getItem()
                 : null;
@@ -76,7 +81,6 @@ public class BlockConstructionMarker extends BlockMarker {
                 ItemStack stack = entityplayer.inventory.getCurrentItem().copy();
                 stack.stackSize = 1;
                 marker.setBlueprint(stack);
-                stack = null;
                 if (entityplayer.inventory.getCurrentItem().stackSize > 1) {
                     stack = entityplayer.getCurrentEquippedItem().copy();
                     stack.stackSize = entityplayer.getCurrentEquippedItem().stackSize - 1;

@@ -188,7 +188,7 @@ public class PipeItemsDaizuli extends Pipe<PipeTransportItems> implements ISeria
     @Override
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
-        color = data.getByte("color");
+        color = clampColor(data.getByte("color"));
     }
 
     @Override
@@ -198,6 +198,11 @@ public class PipeItemsDaizuli extends Pipe<PipeTransportItems> implements ISeria
 
     @Override
     public void readData(ByteBuf data) {
-        color = data.readByte();
+        color = clampColor(data.readByte());
+    }
+
+    /** The colour is used as an index into the icon list, so an out-of-range value has to be rejected. */
+    private static int clampColor(int id) {
+        return id >= 0 && id < EnumColor.VALUES.length ? id : EnumColor.BLACK.ordinal();
     }
 }

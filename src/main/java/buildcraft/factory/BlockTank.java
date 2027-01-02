@@ -250,7 +250,11 @@ public class BlockTank extends BlockBuildCraft {
     private static void debugTankStack(World world, int x, int y, int z, EntityPlayer player) {
         if (world.isRemote) return;
 
-        TileTank clicked = (TileTank) world.getTileEntity(x, y, z);
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!(tile instanceof TileTank)) {
+            return;
+        }
+        TileTank clicked = (TileTank) tile;
         TileTank bottom = clicked.getBottomTank();
         if (bottom == null) return;
 

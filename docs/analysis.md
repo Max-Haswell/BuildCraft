@@ -550,6 +550,41 @@ lookups» (`0e3cfb4`). Оно перенесено в форк коммитом 
 добавленных типов (`Locale`, `BCLog`, `Files`, `Item`, `TileEntity`), удалены ставшие лишними импорты
 (`FileInputStream`, `FileNotFoundException`). Компиляция — в CI (локально JDK/Gradle нет).
 
+### 9.5 Третий проход: устойчивость к «плохим» данным (30.12.2026, релиз v6)
+
+Тема этого прохода — код, который падает не от логической ошибки, а от неожиданных данных: недогруженный чанк,
+повреждённый NBT, пакет от чужого/некорректного клиента. Такие падения опаснее обычных, потому что повторяются
+каждый тик или приходят с сервера на клиент.
+
+| # | Находка | Как решено |
+|---|---|---|
+| 1 | **`BuildCraftBuilders.QuarryChunkloadCallback`: NPE при загрузке мира.** Если блок карьера на месте, а тайла ещё нет (недогруженный чанк), `tq.forceChunkLoading(ticket)` падал в callback'е Forge → ошибка при загрузке мира | проверка на `null`, предупреждение в лог, тикет пропускается |
+| 2 | **Stripes-труба (удлинение труб) не работала вообще и вешала сервер.** В `PipeExtensionListener` тайл восстанавливался через `TileEntity.createAndLoadEntity(nbt)`, но в записанном NBT нет тега `id` → метод возвращает `null`, и следующая строка (`pipeTile.setWorldObj(w)`) падала с NPE **каждый тик**: запрос не удалялся из очереди, то есть получался краш-цикл | тайл создаётся самим блоком (`oldBlock.createTileEntity(w, meta)`) и заполняется из NBT; если блок не вернул `TileGenericPipe` — блок и тайл возвращаются на место, предмет не теряется |
+| 3 | **`PipeExtensionListener`: NPE на неизвестном предмете трубы.** `pipeTile.pipe` равен `null`, если `pipeId` в NBT не опознан (тайл ставит `deletePipe`), а код сразу делал `(PipeTransportItems) pipeTile.pipe.transport` | проверка типа; если транспорта нет — предметы возвращаются активатору (`r.h.sendItem`), а не теряются |
+| 4 | **`PipeItemsEmzuli.readGuiData`: запись за границу массива из пакета.** `slotColors` — массив из 4 элементов, а индекс читался как знаковый `byte` без проверки: любой слот ≥ 4 или отрицательный давал `ArrayIndexOutOfBoundsException` на сервере | чтение `readUnsignedByte()` + проверка диапазона + предупреждение |
+| 5 | **`PipeItemsEmerald.readGuiData`: `FilterMode.values()[data.readByte()]`** — тот же класс ошибки (знаковый байт как ordinal) | чтение без знака, проверка диапазона |
+| 6 | **`PipeItemsEmzuli`: отрицательный `currentFilter`** (из NBT) давал отрицательный индекс в `filters.getStackInSlot(...)` | добавлен `filterIndex()`, который нормализует отрицательный остаток; используется во всех четырёх местах |
+| 7 | **`PipeItemsDaizuli`: `color` без проверки** — значение из NBT/пакета используется как смещение индекса иконки (`standardIconIndex + color`) | `clampColor()`: значение вне диапазона `EnumColor` заменяется на чёрный |
+| 8 | **`PacketGuiReturn.readData`: NPE на незагруженном измерении.** `DimensionManager.getWorld(dim)` может вернуть `null`, и следующий `world.getTileEntity(...)` падал при обработке пакета | проверка на `null` + предупреждение, пакет игнорируется |
+| 9 | **`ContainerZonePlan` (карта зон): клиентский краш от данных пакета.** `mapTexture.colorMap[pos + i]` без проверки `pos`, а `MapColor.mapColorArray[id]` — без проверки `id` (массив на 64 элемента, значение 0–255) | обе проверки: запись за пределами текстуры прекращает цикл, неизвестный цвет заменяется прозрачным |
+| 10 | **`TileArchitect.readData`: `Mode.values()[stream.readByte()]`** | чтение с проверкой диапазона, при некорректном значении — `Mode.NONE` |
+| 11 | **`BlockGenericPipe.recolourBlock` / `removeColorFromBlock`: NPE.** Forge-API методы вызываются любым инструментом по любому блоку, тайла может не быть | проверка на `null`, возврат `false` |
+| 12 | **`BlockQuarry.onBlockActivated`** — `tile.reinitalize()` без проверки тайла | проверка на `null` |
+| 13 | **`BlockConstructionMarker`** — `onBlockPlacedBy` (`tile.direction = ...`) и `onBlockActivated` (`marker.itemBlueprint`) без проверки тайла; заодно убрана мёртвая строка `stack = null;` | проверки на `null` |
+| 14 | **`BlockTank.debugTankStack`** — `clicked.getBottomTank()` без проверки тайла | каст заменён на `instanceof`-проверку |
+| 15 | **`PipeExtensionListener`** — `newPipeTile.updateEntity()` без проверки тайла новой трубы | проверка + предупреждение |
+
+**Проверено, действий не требует:**
+
+* `RobotStationPluggable.readData` — `RobotStationState.values()[readUnsignedByte()]` уже под `catch (ArrayIndexOutOfBoundsException)` с откатом в `None`.
+* `EnumColor.fromId` — уже проверяет диапазон, `PipeItemsDaizuli.getColor()` безопасен (проблема была только в прямом сложении индекса иконки).
+* `BlockEngineBase`, `TileEngineBase`, `GuiListNew`/`GuiListOld` — обращения к `getCurrentEquippedItem().getItem()` все под проверкой на `null`.
+* `JavaTools.stripSurroundingQuotes`, `LibraryDatabase` (очистка имён файлов), `ResourceUtils` — `replaceAll` только с константными регулярками, подстановки из данных не экранируются, но и не интерпретируются как регэксп.
+
+**Как проверялось:** `grep`-проходы по всем обращениям к `data.read*()`/`stream.read*()` как к индексам массивов и ordinal'ам
+enum'ов, по всем кастам результата `getTileEntity`, по мутациям `stackSize`, по `getCurrentEquippedItem()`; чтение
+всех найденных мест целиком. Все изменённые файлы разобраны `tree-sitter-java` (0 ошибок). Компиляция и тесты — в CI.
+
 ---
 
 ## 10. Релиз и CI

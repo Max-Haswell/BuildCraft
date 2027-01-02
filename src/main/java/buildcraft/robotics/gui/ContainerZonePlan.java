@@ -97,8 +97,16 @@ public class ContainerZonePlan extends BuildCraftContainer implements ICommandRe
                 int pos = stream.readUnsignedMedium();
 
                 for (int i = 0; i < Math.min(size - pos, MAX_PACKET_LENGTH); ++i) {
-                    mapTexture.colorMap[pos + i] = 0xFF000000
-                            | MapColor.mapColorArray[stream.readUnsignedByte()].colorValue;
+                    int index = pos + i;
+                    if (index >= mapTexture.colorMap.length) {
+                        // The packet claims a position outside the texture: stop instead of writing past the array.
+                        break;
+                    }
+
+                    int colourId = stream.readUnsignedByte();
+                    MapColor color = colourId < MapColor.mapColorArray.length ? MapColor.mapColorArray[colourId]
+                            : null;
+                    mapTexture.colorMap[index] = 0xFF000000 | (color == null ? 0 : color.colorValue);
                 }
             }
         } else if (side.isServer()) {

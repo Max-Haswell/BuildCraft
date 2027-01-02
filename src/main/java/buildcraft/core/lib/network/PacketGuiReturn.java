@@ -12,6 +12,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.BuildCraftCore;
 import buildcraft.core.network.PacketIds;
 import io.netty.buffer.ByteBuf;
@@ -69,6 +70,12 @@ public class PacketGuiReturn extends Packet {
         int dim = data.readInt();
         World world = DimensionManager.getWorld(dim);
         boolean tileReturn = data.readBoolean();
+
+        if (world == null) {
+            // A dimension that is not loaded (or a packet from a misbehaving client): nothing to do.
+            BCLog.logger.warn("Ignoring a GUI return packet for the unloaded dimension " + dim);
+            return;
+        }
 
         if (tileReturn) {
             int x = data.readInt();

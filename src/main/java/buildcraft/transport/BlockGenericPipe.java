@@ -1166,6 +1166,9 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
     @Override
     public boolean recolourBlock(World world, int x, int y, int z, ForgeDirection side, int colour) {
         TileGenericPipe pipeTile = (TileGenericPipe) world.getTileEntity(x, y, z);
+        if (pipeTile == null) {
+            return false;
+        }
         if (!pipeTile.hasBlockingPluggable(side)) {
             return pipeTile.setPipeColor(colour);
         }
@@ -1176,6 +1179,9 @@ public class BlockGenericPipe extends BlockBuildCraft implements IColorRemovable
     @Override
     public boolean removeColorFromBlock(World world, int x, int y, int z, ForgeDirection side) {
         TileGenericPipe pipeTile = (TileGenericPipe) world.getTileEntity(x, y, z);
+        if (pipeTile == null) {
+            return false;
+        }
         if (!pipeTile.hasBlockingPluggable(side)) {
             return pipeTile.setPipeColor(-1);
         }

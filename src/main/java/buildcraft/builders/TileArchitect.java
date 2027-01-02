@@ -248,7 +248,9 @@ public class TileArchitect extends TileBuildCraft implements IInventory, IBoxPro
         box.readData(stream);
         name = NetworkUtils.readUTF(stream);
         clientIsWorking = stream.readBoolean();
-        mode = Mode.values()[stream.readByte()];
+        int modeId = stream.readByte();
+        Mode[] modes = Mode.values();
+        mode = modeId >= 0 && modeId < modes.length ? modes[modeId] : Mode.NONE;
 
         if (mode == Mode.COPY) {
             readConfiguration.readData(stream);

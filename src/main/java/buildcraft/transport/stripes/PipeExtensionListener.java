@@ -143,8 +143,22 @@ public class PipeExtensionListener {
                 nbt.setInteger("x", (int) target.x);
                 nbt.setInteger("y", (int) target.y);
                 nbt.setInteger("z", (int) target.z);
-                // - Create block and tile
-                TileGenericPipe pipeTile = (TileGenericPipe) TileEntity.createAndLoadEntity(nbt);
+                // - Create block and tile. The tile entity has to come from the block itself: the NBT written above
+                //   carries no "id" tag, so TileEntity.createAndLoadEntity(nbt) returns null (and used to crash the
+                //   server on the next line, every tick, because the request was never cleaned up).
+                TileEntity newTile = oldBlock.createTileEntity(w, oldMeta);
+
+                if (!(newTile instanceof TileGenericPipe)) {
+                    BCLog.logger.error(
+                            "Cannot move the pipe at " + r.x + ", " + r.y + ", " + r.z
+                                    + ": the block did not create a pipe tile entity");
+                    w.setBlock(r.x, r.y, r.z, oldBlock, oldMeta, 3);
+                    w.setTileEntity(r.x, r.y, r.z, oldTile);
+                    continue;
+                }
+
+                newTile.readFromNBT(nbt);
+                TileGenericPipe pipeTile = (TileGenericPipe) newTile;
 
                 w.setBlock((int) target.x, (int) target.y, (int) target.z, oldBlock, oldMeta, 3);
                 w.setTileEntity((int) target.x, (int) target.y, (int) target.z, pipeTile);
@@ -154,23 +168,42 @@ public class PipeExtensionListener {
                 pipeTile.updateEntity();
 
                 // Step 4: Hope for the best, clean up.
-                PipeTransportItems items = (PipeTransportItems) pipeTile.pipe.transport;
+                // The pipe can be null if its item is unknown (the tile then sets deletePipe), so the items have to
+                // be handed back to the activator instead of being injected into a missing transport.
+                PipeTransportItems items = pipeTile.pipe != null
+                        && pipeTile.pipe.transport instanceof PipeTransportItems
+                                ? (PipeTransportItems) pipeTile.pipe.transport
+                                : null;
+
                 if (!retract && !failedPlacement) {
                     r.stack.stackSize--;
                 }
 
                 if (r.stack.stackSize > 0) {
-                    sendItem(items, r.stack, r.o.getOpposite());
+                    if (items != null) {
+                        sendItem(items, r.stack, r.o.getOpposite());
+                    } else {
+                        r.h.sendItem(r.stack, r.o.getOpposite());
+                    }
                 }
                 if (removedPipeStacks != null) {
                     for (ItemStack s : removedPipeStacks) {
-                        sendItem(items, s, r.o.getOpposite());
+                        if (items != null) {
+                            sendItem(items, s, r.o.getOpposite());
+                        } else {
+                            r.h.sendItem(s, r.o.getOpposite());
+                        }
                     }
                 }
 
                 if (!retract && !failedPlacement) {
                     TileGenericPipe newPipeTile = (TileGenericPipe) w.getTileEntity(r.x, r.y, r.z);
-                    newPipeTile.updateEntity();
+                    if (newPipeTile != null) {
+                        newPipeTile.updateEntity();
+                    } else {
+                        BCLog.logger.warn(
+                                "The pipe placed at " + r.x + ", " + r.y + ", " + r.z + " has no tile entity");
+                    }
                     pipeTile.scheduleNeighborChange();
                     if (pipeTile.getPipe() != null) {
                         ((Pipe) pipeTile.getPipe()).scheduleWireUpdate();

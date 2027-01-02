@@ -20,6 +20,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.BuildCraftTransport;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.EnumColor;
 import buildcraft.api.statements.IActionInternal;
 import buildcraft.api.statements.StatementSlot;
@@ -86,7 +87,7 @@ public class PipeItemsEmzuli extends PipeItemsWood implements IGuiReturnHandler 
     @Override
     protected TravelingItem makeItem(double x, double y, double z, ItemStack stack) {
         TravelingItem item = super.makeItem(x, y, z, stack);
-        int color = slotColors[currentFilter % filterCount];
+        int color = slotColors[filterIndex()];
         if (color > 0) {
             item.color = EnumColor.fromId(color - 1);
         }
@@ -103,8 +104,7 @@ public class PipeItemsEmzuli extends PipeItemsWood implements IGuiReturnHandler 
             return null;
         }
 
-        if (filters.getStackInSlot(currentFilter % filterCount) == null
-                || !activeFlags.get(currentFilter % filterCount)) {
+        if (filters.getStackInSlot(filterIndex()) == null || !activeFlags.get(filterIndex())) {
             return null;
         }
 
@@ -206,8 +206,20 @@ public class PipeItemsEmzuli extends PipeItemsWood implements IGuiReturnHandler 
 
     @Override
     public void readGuiData(ByteBuf data, EntityPlayer paramEntityPlayer) {
-        byte slot = data.readByte();
-        slotColors[slot] = data.readByte();
+        if (!data.isReadable(2)) {
+            return;
+        }
+
+        // Both values are bytes in the packet, so they have to be read unsigned and range checked: a slot of
+        // 4 (or a negative one) used to write past the end of slotColors.
+        int slot = data.readUnsignedByte();
+        int colour = data.readUnsignedByte();
+
+        if (slot < slotColors.length) {
+            slotColors[slot] = (byte) colour;
+        } else {
+            BCLog.logger.warn("Ignoring the out-of-range emzuli pipe colour slot " + slot);
+        }
     }
 
     @Override
@@ -230,18 +242,24 @@ public class PipeItemsEmzuli extends PipeItemsWood implements IGuiReturnHandler 
         }
     }
 
+    /** The index of the active filter, safe for negative {@link #currentFilter} values read from NBT. */
+    private int filterIndex() {
+        int index = currentFilter % filterCount;
+        return index < 0 ? index + filterCount : index;
+    }
+
     private void incrementFilter() {
         int count = 0;
         currentFilter++;
 
-        while (!(filters.getStackInSlot(currentFilter % filterCount) != null
-                && activeFlags.get(currentFilter % filterCount)) && count < filterCount) {
+        while (!(filters.getStackInSlot(filterIndex()) != null && activeFlags.get(filterIndex()))
+                && count < filterCount) {
             currentFilter++;
             count++;
         }
     }
 
     private ItemStack getCurrentFilter() {
-        return filters.getStackInSlot(currentFilter % filterCount);
+        return filters.getStackInSlot(filterIndex());
     }
 }

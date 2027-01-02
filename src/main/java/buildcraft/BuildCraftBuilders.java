@@ -194,6 +194,14 @@ public class BuildCraftBuilders extends BuildCraftMod {
                 Block block = world.getBlock(quarryX, quarryY, quarryZ);
                 if (block == quarryBlock) {
                     TileQuarry tq = (TileQuarry) world.getTileEntity(quarryX, quarryY, quarryZ);
+                    if (tq == null) {
+                        // The block is there but its tile entity is not: skip the ticket instead of failing
+                        // world loading with a NullPointerException.
+                        BCLog.logger.warn(
+                                "Cannot restore the chunk loading ticket of the quarry at " + quarryX + ", " + quarryY
+                                        + ", " + quarryZ + ": the tile entity is missing");
+                        continue;
+                    }
                     tq.forceChunkLoading(ticket);
                 }
             }

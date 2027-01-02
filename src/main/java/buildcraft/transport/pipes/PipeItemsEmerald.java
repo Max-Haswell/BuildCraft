@@ -17,6 +17,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.BuildCraftTransport;
 import buildcraft.api.core.ISerializable;
+import buildcraft.api.core.BCLog;
 import buildcraft.core.GuiIds;
 import buildcraft.core.lib.inventory.InvUtils;
 import buildcraft.core.lib.inventory.InventoryWrapper;
@@ -274,6 +275,17 @@ public class PipeItemsEmerald extends PipeItemsWood implements ISerializable, IG
 
     @Override
     public void readGuiData(ByteBuf data, EntityPlayer sender) {
-        settings.setFilterMode(FilterMode.values()[data.readByte()]);
+        if (!data.isReadable(1)) {
+            return;
+        }
+
+        int mode = data.readUnsignedByte();
+        FilterMode[] modes = FilterMode.values();
+
+        if (mode < modes.length) {
+            settings.setFilterMode(modes[mode]);
+        } else {
+            BCLog.logger.warn("Ignoring the unknown emerald pipe filter mode " + mode);
+        }
     }
 }

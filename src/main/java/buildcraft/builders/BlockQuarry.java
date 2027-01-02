@@ -76,6 +76,9 @@ public class BlockQuarry extends BlockHatched {
         }
 
         TileQuarry tile = (TileQuarry) world.getTileEntity(i, j, k);
+        if (tile == null) {
+            return false;
+        }
 
         // Drop through if the player is sneaking
         if (entityplayer.isSneaking()) {
