@@ -1,5 +1,10 @@
 # Release build for this fork: builds the mod from a version tag and publishes a GitHub release.
 #
+# The release page is composed by tools/release_notes.py, so every release looks the same:
+# "Внесённые изменения" (a table of changes with commit links) + "Установка" + a compare link.
+# Hand-written, grouped tables live in release-notes/<tag>.md; without such a file the table is
+# generated from the commits between the previous tag and <tag>.
+#
 # See the comment in fork-ci.yml for why the GTNH shared workflows cannot be used here.
 name: Release
 
@@ -9,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to (re)publish
+        description: Existing tag to (re)build and (re)publish
         required: true
 
 permissions:
@@ -36,7 +41,9 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: ${{ steps.version.outputs.tag }}
-          fetch-depth: 32
+          # tools/release_notes.py resolves the previous release tag from the local tags, so the
+          # whole tag history has to be in the clone (a fetch-depth of 1 leaves only the built tag).
+          fetch-depth: 0
 
       - name: Set up JDKs
         uses: actions/setup-java@v5
@@ -66,26 +73,30 @@ jobs:
       - name: Show the produced artifacts
         run: ls -la build/libs
 
-      - name: Write the release notes
+      - name: Compose release notes
+        run: python3 tools/release_notes.py "${TAG}" > "$RUNNER_TEMP/notes.md"
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          NOTES=".changelogs/${TAG}.md"
-          if [[ -f "$NOTES" ]]; then
-            echo "Using $NOTES"
-          else
-            NOTES="$(mktemp --suffix=.md)"
-            gh api --method POST -H "Accept: application/vnd.github+json" \
-              "/repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
-              -f tag_name="${TAG}" --jq .body > "$NOTES"
-          fi
-          echo "NOTES_FILE=$NOTES" >> "$GITHUB_ENV"
+
+      - name: Show the release notes
+        run: cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release delete --yes "$TAG" || true
-          gh release create "$TAG" -F "$NOTES_FILE" --title "$TAG" --latest ./build/libs/*.jar
+          set -euo pipefail
+
+          TITLE="BuildCraft - ${TAG}"
+
+          if gh release view "${TAG}" > /dev/null 2>&1; then
+            # Re-tagging or republishing: refresh the existing page instead of failing.
+            gh release edit "${TAG}" --title "${TITLE}" --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release upload "${TAG}" ./build/libs/*.jar --clobber
+          else
+            gh release create "${TAG}" ./build/libs/*.jar \
+              --title "${TITLE}" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
+              --latest
+          fi
