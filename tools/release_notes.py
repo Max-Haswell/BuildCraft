@@ -12,9 +12,9 @@ The release page always has the same two sections:
        instead (that is where a hand-written, grouped table lives).
     2. "Установка" - how to install the jars from the release.
 
-Releases carry sequential names (v1, v2, v3 …) even though the tags are ordinary versions
-(v1.0.0, v1.0.1, …): the number is the position of the tag among the fork's release tags, so the
-third release is "BuildCraft - v3" and ships "BuildCraft-v3.jar".
+Tags are named after the release number itself (v1, v2, v3 …). The name is still derived from the
+tag's position among the fork's release tags, so an old-style tag (v1.0.4) maps to the same name as
+its replacement (v5): the fifth release is "BuildCraft - v5" and ships "BuildCraft-v5.jar".
 
 Environment: GITHUB_REPOSITORY (owner/repo) - defaults to Max-Haswell/BuildCraft.
 """
@@ -29,7 +29,7 @@ MC_VERSION = "1.7.10"
 FORGE_VERSION = "10.13.4.1614"
 MOD_JAR_PREFIX = "BuildCraft"
 AUTO_LIMIT = 40  # never list the whole history on the page
-FORK_TAG = re.compile(r"^v\d+(\.\d+)*$")  # fork releases are v1, v1.0.0, v1.0.1 … (upstream tags look like 7.1.24)
+FORK_TAG = re.compile(r"^v\d+(\.\d+)*$")  # fork releases are v1, v2 … (old tags: v1.0.0 …); upstream tags look like 7.1.24
 
 
 def git(*args: str) -> str:
@@ -101,10 +101,12 @@ def auto_table(tag: str, prev: str) -> str:
 
 
 def curated_notes(tag: str) -> str:
-    path = os.path.join("release-notes", f"{tag}.md")
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as handle:
-            return handle.read().strip() + "\n"
+    """The hand-written table for <tag>: release-notes/<tag>.md, or release-notes/<release name>.md."""
+    for candidate in (tag, release_name(tag)):
+        path = os.path.join("release-notes", f"{candidate}.md")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                return handle.read().strip() + "\n"
     return ""
 
 

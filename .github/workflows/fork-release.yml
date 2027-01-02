@@ -1,12 +1,13 @@
 # Release build for this fork: builds the mod from a version tag and publishes a GitHub release.
 #
 # The release page is composed by tools/release_notes.py, so every release looks the same:
-# "Внесённые изменения" (a table of changes with commit links) + "Установка" + a compare link.
+# "Внесённые изменения" (a table of changes with commit links) + "Установка".
 # Hand-written, grouped tables live in release-notes/<tag>.md; without such a file the table is
 # generated from the commits between the previous tag and <tag>.
 #
-# Releases are numbered sequentially (v1, v2, v3 …) by the script, and the published jars are
-# renamed to match: the third tag (v1.0.2) produces "BuildCraft - v3" with "BuildCraft-v3.jar".
+# Tags are the release numbers themselves (v1, v2, v3 …) and the jars are named after them, so tag
+# v5 produces "BuildCraft - v5" with "BuildCraft-v5.jar". The name is derived from the tag's
+# position among the release tags, which also maps old-style tags (v1.0.4) to the same number.
 #
 # See the comment in fork-ci.yml for why the GTNH shared workflows cannot be used here.
 name: Release
