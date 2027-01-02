@@ -63,8 +63,6 @@ jobs:
           mkdir -p tools release-notes
           cp .ci-tooling/tools/release_notes.py tools/release_notes.py
           cp -f .ci-tooling/release-notes/*.md release-notes/ 2>/dev/null || true
-          # addon.gradle carries the in-game version override; older tags predate it.
-          cp -f .ci-tooling/addon.gradle addon.gradle 2>/dev/null || true
 
       - name: Keep the build tree clean
         # GTNHGradle takes the mod version from git and appends "-dirty" to it when the working tree
@@ -80,7 +78,8 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
 
       - name: Resolve the in-game version
-        # Release v4 reports 4.0.0 in-game, see addon.gradle.
+        # Release v4 reports 4.0.0 in-game. GTNHGradle takes the mod version from the VERSION environment
+        # variable when it is set (see GitVersionModule), which is what the gradle steps below pass.
         id: modversion
         env:
           NAME: ${{ steps.name.outputs.name }}
@@ -103,19 +102,19 @@ jobs:
         run: chmod +x gradlew
 
       - name: Set up the workspace
-        run: ./gradlew --build-cache --stacktrace -PreleaseVersion="${MOD_VERSION}" setupCIWorkspace
+        run: ./gradlew --build-cache --stacktrace setupCIWorkspace
         env:
-          MOD_VERSION: ${{ steps.modversion.outputs.version }}
+          VERSION: ${{ steps.modversion.outputs.version }}
 
       - name: Build the mod
-        run: ./gradlew --build-cache --stacktrace -PreleaseVersion="${MOD_VERSION}" assemble
+        run: ./gradlew --build-cache --stacktrace assemble
         env:
-          MOD_VERSION: ${{ steps.modversion.outputs.version }}
+          VERSION: ${{ steps.modversion.outputs.version }}
 
       - name: Unit tests
-        run: ./gradlew --build-cache --stacktrace -PreleaseVersion="${MOD_VERSION}" test
+        run: ./gradlew --build-cache --stacktrace test
         env:
-          MOD_VERSION: ${{ steps.modversion.outputs.version }}
+          VERSION: ${{ steps.modversion.outputs.version }}
 
       - name: Show the produced artifacts
         run: ls -la build/libs

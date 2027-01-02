@@ -552,9 +552,9 @@ git push origin v1.0.1
 «BuildCraft - v3» и `BuildCraft-v3.jar` (+ `-dev`, `-sources`, `-api`). Следующий тег `v1.0.3` станет `v4`.
 
 Версия **внутри мода** тоже равна номеру релиза, а не тегу: для `v4` это `4.0.0` (и `1.0.0`, `2.0.0`, `3.0.0` для
-предыдущих). Реализовано через `addon.gradle`: workflow передаёт `-PreleaseVersion=<N>.0.0`, и GTNHGradle подставляет
-это значение в `Version.VERSION`; при сборке без этого флага (IDE, локальный `gradlew build`) версия остаётся
-теговой. Шаг «Verify the in-game version» вынимает `buildcraft/core/Version.class` из готового jar и падает, если
+предыдущих). Реализовано через переменную окружения `VERSION`: GTNHGradle берёт из неё версию мода (`GitVersionModule`), поэтому
+workflow передаёт `VERSION=<N>.0.0` в сборочные шаги, и это значение попадает в `Version.VERSION`; при сборке без
+переменной (IDE, локальный `gradlew build`) версия остаётся теговой. Шаг «Verify the in-game version» вынимает `buildcraft/core/Version.class` из готового jar и падает, если
 строки версии там нет — то есть переопределение проверяется на каждой релизной сборке.
 
 Если нужны свои заметки — заранее добавить `release-notes/v1.0.3.md` (только таблица, без заголовка) в тот же
