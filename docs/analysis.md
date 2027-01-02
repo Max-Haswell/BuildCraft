@@ -585,6 +585,33 @@ lookups» (`0e3cfb4`). Оно перенесено в форк коммитом 
 enum'ов, по всем кастам результата `getTileEntity`, по мутациям `stackSize`, по `getCurrentEquippedItem()`; чтение
 всех найденных мест целиком. Все изменённые файлы разобраны `tree-sitter-java` (0 ошибок). Компиляция и тесты — в CI.
 
+### 9.6 Четвёртый проход: ординалы enum из внешних данных (30.12.2026, релиз v7)
+
+Прошлый проход закрыл индексы массивов, приходящие из **пакетов**. Этот — тот же класс ошибки, но в данных
+**с диска**: NBT сохранений, метаданные блоков, NBT предметов. `EnumType.values()[id]` без проверки падает с
+`ArrayIndexOutOfBoundsException`, а поскольку такой код вызывается при загрузке мира/чертежа, падение получается
+«на входе в игру» и часто повторяется при каждой загрузке.
+
+| # | Находка | Как решено |
+|---|---|---|
+| 1 | **Нет безопасного способа превратить id в константу enum.** Приходилось либо везде писать `try/catch`, либо (как было) вообще не проверять | в `buildcraft.api.core.JavaTools` добавлен `<T extends Enum<T>> T enumFromId(Class<T> type, int id, T fallback)` — возвращает константу или явно заданное значение по умолчанию; метод не тянет зависимостей, поэтому доступен и из `api`, и из остального кода |
+| 2 | **19 мест, где ординал брался из NBT без проверки** — при повреждённом или чужом сохранении падала загрузка: `Position.orientation`, `DockingStation.side`, `ResourceIdBlock.side`, `Box.kind` (дважды: NBT и пакет синхронизации, `flags & 31` при шести значениях `Kind`), `ItemMapLocation` (`side` дважды и `kind`), `BlueprintBase.dir`, `BuildingSlotBlock.mode`, `TileBuildCraft.lastMode`, `ItemBlueprint.permission`, `TileArchitect.mode`, `RecursiveBlueprintBuilder.dir`, `EntityRobot` (дважды), `StackRequest.stationSide`, `StationIndex.side`, `AIRobotGoAndLinkToDock`, `AIRobotGotoStation`, `IEmeraldPipe.filterMode` | все переведены на `JavaTools.enumFromId(...)` с осмысленным значением по умолчанию (`ForgeDirection.UNKNOWN`, `Mode.NONE`/`Mode.Build`, `IControllable.Mode.Unknown`, `BuildingPermission.ALL`, `FilterMode.WHITE_LIST`, `MapLocationType.CLEAN`, `Kind.STRIPES`) |
+| 3 | **5 мест, где ординалом считались метаданные блока:** `TileBuilder` (дважды) и `RecursiveBlueprintReader` (трижды) делали `ForgeDirection.values()[world.getBlockMetadata(x, y, z)]`. Метаданные блока могут быть 0–15 (блок поставлен другим модом, командой, старым сохранением), а в `ForgeDirection` семь значений — строитель и архитектор падали с `ArrayIndexOutOfBoundsException` при попытке строить | те же `JavaTools.enumFromId(..., ForgeDirection.UNKNOWN)`; `UNKNOWN.getOpposite()` возвращает `UNKNOWN`, поэтому логика направления не ломается |
+| 4 | **`silicon/BlockLaser`: метаданные как индекс массива из 6 элементов** (`getBoxes`, `collisionRayTrace`, `addCollisionBoxesToList`). Лазер, поставленный с метаданными ≥ 6, ронял клиент при расчёте коллизий и рендере | добавлен `getBoxesFor(...)` с проверкой диапазона (вне диапазона — первая ориентация) |
+| 5 | **`TileBuilder.PathIterator`: зависание сервера.** Если в пути строителя встречаются две одинаковые точки (`from == to`), `size` равен нулю, а `dx / size / 10` даёт `NaN`. Дальше `next()` в цикле `while (true)` прибавляет `NaN` к координатам, условие `distance > lastDistance` никогда не выполняется — тик сервера уходит в бесконечный цикл | при `size < 1e-4` шаг обнуляется, а в `next()` добавлен предохранитель на 1000 итераций с предупреждением в лог: деградация вместо зависания |
+
+**Проверено, действий не требует:**
+
+* `Box.readData` — `flags & 31` теперь безопасен; остальные биты `flags` (`32`, `64`) проверяются как флаги, а не индексы.
+* `TravelerSet.removeScheduledItems` (удаляет из одной коллекции, перебирая другую), `TileAssemblyTable`
+  (перебирает копию `keySet`), `IndexRequirementMap.remove` (разные map'ы) — `ConcurrentModificationException` нет.
+* `Arrays.asList(...)` в `Gate`/`TankManager`/`Utils` — результат не мутируется.
+* `BuildingItem`/`TileBuilder` — деления на `size` относятся к `double`, деления на целое без проверки нет.
+
+**Как проверялось:** `grep` по всем `X.values()[...]` (53 вхождения) с разбором источника значения каждого;
+`grep` по `getBlockMetadata(...)` в роли индекса; проверка всех `while (true)` в тиковых путях. Все изменённые файлы
+разобраны `tree-sitter-java` (0 ошибок), длина строк приведена к проектным 120 символам. Компиляция и тесты — в CI.
+
 ---
 
 ## 10. Релиз и CI

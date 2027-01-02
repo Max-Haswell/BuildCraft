@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.robots.DockingStation;
 import buildcraft.api.robots.IRequestProvider;
 import buildcraft.api.robots.IRobotRegistry;
@@ -101,7 +102,10 @@ public class StackRequest {
             ItemStack stack = ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("stack"));
 
             BlockIndex stationIndex = new BlockIndex(nbt.getCompoundTag("stationIndex"));
-            ForgeDirection stationSide = ForgeDirection.values()[nbt.getByte("stationSide")];
+            ForgeDirection stationSide = JavaTools.enumFromId(
+                    ForgeDirection.class,
+                    nbt.getByte("stationSide"),
+                    ForgeDirection.UNKNOWN);
 
             return new StackRequest(slot, stack, stationIndex, stationSide);
         } else {

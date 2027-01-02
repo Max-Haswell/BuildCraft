@@ -2,6 +2,8 @@ package buildcraft.transport;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import buildcraft.api.core.JavaTools;
+
 public interface IEmeraldPipe extends IFilteredPipe {
 
     enum FilterMode {
@@ -27,7 +29,7 @@ public interface IEmeraldPipe extends IFilteredPipe {
         }
 
         public void readFromNBT(NBTTagCompound nbt) {
-            filterMode = FilterMode.values()[nbt.getByte("filterMode")];
+            filterMode = JavaTools.enumFromId(FilterMode.class, nbt.getByte("filterMode"), FilterMode.WHITE_LIST);
         }
 
         public void writeToNBT(NBTTagCompound nbt) {

@@ -23,6 +23,7 @@ import buildcraft.api.blueprints.MappingRegistry;
 import buildcraft.api.blueprints.SchematicBlockBase;
 import buildcraft.api.blueprints.Translation;
 import buildcraft.api.core.BCLog;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.Position;
 import buildcraft.core.Box;
 import buildcraft.core.Version;
@@ -117,7 +118,7 @@ public abstract class BlueprintBase {
         newAnchorZ = anchorX;
 
         for (NBTTagCompound sub : subBlueprintsNBT) {
-            ForgeDirection dir = ForgeDirection.values()[sub.getByte("dir")];
+            ForgeDirection dir = JavaTools.enumFromId(ForgeDirection.class, sub.getByte("dir"), ForgeDirection.UNKNOWN);
 
             dir = dir.getRotation(ForgeDirection.UP);
 

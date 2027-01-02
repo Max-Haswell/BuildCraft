@@ -28,6 +28,7 @@ import buildcraft.api.blueprints.SchematicBlockBase;
 import buildcraft.api.blueprints.SchematicFactory;
 import buildcraft.api.blueprints.SchematicMask;
 import buildcraft.api.core.BCLog;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.Position;
 import buildcraft.core.blueprints.IndexRequirementMap;
 import buildcraft.core.lib.utils.BlockUtils;
@@ -225,7 +226,7 @@ public class BuildingSlotBlock extends BuildingSlot {
 
     @Override
     public void readFromNBT(NBTTagCompound nbt, MappingRegistry registry) throws MappingNotFoundException {
-        mode = Mode.values()[nbt.getByte("mode")];
+        mode = JavaTools.enumFromId(Mode.class, nbt.getByte("mode"), Mode.Build);
         x = nbt.getInteger("x");
         y = nbt.getInteger("y");
         z = nbt.getInteger("z");

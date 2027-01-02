@@ -21,6 +21,7 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.IAreaProvider;
 import buildcraft.api.core.IBox;
 import buildcraft.api.core.IPathProvider;
@@ -61,7 +62,10 @@ public class ItemMapLocation extends ItemBuildCraft implements IMapLocation {
                     int x = cpt.getInteger("x");
                     int y = cpt.getInteger("y");
                     int z = cpt.getInteger("z");
-                    ForgeDirection side = ForgeDirection.values()[cpt.getByte("side")];
+                    ForgeDirection side = JavaTools.enumFromId(
+                            ForgeDirection.class,
+                            cpt.getByte("side"),
+                            ForgeDirection.UNKNOWN);
 
                     list.add(StringUtils.localize("{" + x + ", " + y + ", " + z + ", " + side + "}"));
                     break;
@@ -214,7 +218,7 @@ public class ItemMapLocation extends ItemBuildCraft implements IMapLocation {
         NBTTagCompound cpt = NBTUtils.getItemData(item);
 
         if (cpt.hasKey("kind") && cpt.getByte("kind") == 0) {
-            return ForgeDirection.values()[cpt.getByte("side")];
+            return JavaTools.enumFromId(ForgeDirection.class, cpt.getByte("side"), ForgeDirection.UNKNOWN);
         } else {
             return ForgeDirection.UNKNOWN;
         }
@@ -292,6 +296,6 @@ public class ItemMapLocation extends ItemBuildCraft implements IMapLocation {
     @Override
     public MapLocationType getType(ItemStack stack) {
         NBTTagCompound cpt = NBTUtils.getItemData(stack);
-        return MapLocationType.values()[cpt.getByte("kind")];
+        return JavaTools.enumFromId(MapLocationType.class, cpt.getByte("kind"), MapLocationType.CLEAN);
     }
 }

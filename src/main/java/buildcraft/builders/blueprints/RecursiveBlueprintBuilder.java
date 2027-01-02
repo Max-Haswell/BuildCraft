@@ -12,6 +12,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import buildcraft.api.core.JavaTools;
 import buildcraft.core.Box;
 import buildcraft.core.blueprints.Blueprint;
 import buildcraft.core.blueprints.BlueprintBase;
@@ -88,7 +89,7 @@ public class RecursiveBlueprintBuilder {
         int ny = box.yMin + nbt.getInteger("y");
         int nz = box.zMin + nbt.getInteger("z");
 
-        ForgeDirection nbtDir = ForgeDirection.values()[nbt.getByte("dir")];
+        ForgeDirection nbtDir = JavaTools.enumFromId(ForgeDirection.class, nbt.getByte("dir"), ForgeDirection.UNKNOWN);
 
         current = new RecursiveBlueprintBuilder(bpt, world, nx, ny, nz, nbtDir);
         nextSubBlueprint++;

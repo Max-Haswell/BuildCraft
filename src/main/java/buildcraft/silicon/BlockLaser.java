@@ -49,9 +49,18 @@ public class BlockLaser extends BlockBuildCraft implements ICustomHighlight {
         setCreativeTab(BCCreativeTab.get("main"));
     }
 
+    /**
+     * The metadata is the placement direction, but it comes from the world (a block placed by another mod, a command
+     * or an older save can hold any value 0-15), so it cannot be used as an array index unchecked.
+     */
+    private static AxisAlignedBB[] getBoxesFor(World wrd, int x, int y, int z) {
+        int meta = wrd.getBlockMetadata(x, y, z);
+        return boxes[meta >= 0 && meta < boxes.length ? meta : 0];
+    }
+
     @Override
     public AxisAlignedBB[] getBoxes(World wrd, int x, int y, int z, EntityPlayer player) {
-        return boxes[wrd.getBlockMetadata(x, y, z)];
+        return getBoxesFor(wrd, x, y, z);
     }
 
     @Override
@@ -61,7 +70,7 @@ public class BlockLaser extends BlockBuildCraft implements ICustomHighlight {
 
     @Override
     public MovingObjectPosition collisionRayTrace(World wrd, int x, int y, int z, Vec3 origin, Vec3 direction) {
-        AxisAlignedBB[] aabbs = boxes[wrd.getBlockMetadata(x, y, z)];
+        AxisAlignedBB[] aabbs = getBoxesFor(wrd, x, y, z);
         MovingObjectPosition closest = null;
         for (AxisAlignedBB aabb : aabbs) {
             MovingObjectPosition mop = aabb.getOffsetBoundingBox(x, y, z).calculateIntercept(origin, direction);
@@ -84,7 +93,7 @@ public class BlockLaser extends BlockBuildCraft implements ICustomHighlight {
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void addCollisionBoxesToList(World wrd, int x, int y, int z, AxisAlignedBB mask, List list, Entity ent) {
-        AxisAlignedBB[] aabbs = boxes[wrd.getBlockMetadata(x, y, z)];
+        AxisAlignedBB[] aabbs = getBoxesFor(wrd, x, y, z);
         for (AxisAlignedBB aabb : aabbs) {
             AxisAlignedBB aabbTmp = aabb.getOffsetBoundingBox(x, y, z);
             if (mask.intersectsWith(aabbTmp)) {

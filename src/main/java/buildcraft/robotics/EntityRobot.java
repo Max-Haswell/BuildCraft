@@ -66,6 +66,7 @@ import buildcraft.api.boards.RedstoneBoardRegistry;
 import buildcraft.api.boards.RedstoneBoardRobot;
 import buildcraft.api.boards.RedstoneBoardRobotNBT;
 import buildcraft.api.core.BCLog;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.BlockIndex;
 import buildcraft.api.core.IZone;
 import buildcraft.api.events.RobotEvent;
@@ -582,13 +583,19 @@ public class EntityRobot extends EntityRobotBase
         if (nbt.hasKey("linkedStation")) {
             NBTTagCompound linkedStationNBT = nbt.getCompoundTag("linkedStation");
             linkedDockingStationIndex = new BlockIndex(linkedStationNBT.getCompoundTag("index"));
-            linkedDockingStationSide = ForgeDirection.values()[linkedStationNBT.getByte("side")];
+            linkedDockingStationSide = JavaTools.enumFromId(
+                    ForgeDirection.class,
+                    linkedStationNBT.getByte("side"),
+                    ForgeDirection.UNKNOWN);
         }
 
         if (nbt.hasKey("currentStation")) {
             NBTTagCompound currentStationNBT = nbt.getCompoundTag("currentStation");
             currentDockingStationIndex = new BlockIndex(currentStationNBT.getCompoundTag("index"));
-            currentDockingStationSide = ForgeDirection.values()[currentStationNBT.getByte("side")];
+            currentDockingStationSide = JavaTools.enumFromId(
+                    ForgeDirection.class,
+                    currentStationNBT.getByte("side"),
+                    ForgeDirection.UNKNOWN);
         }
 
         laser.readFromNBT(nbt.getCompoundTag("laser"));

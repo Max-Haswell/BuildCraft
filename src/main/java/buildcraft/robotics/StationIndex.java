@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.robots.DockingStation;
 
 public class StationIndex {
@@ -54,6 +55,6 @@ public class StationIndex {
 
     protected void readFromNBT(NBTTagCompound nbt) {
         index = new BlockIndex(nbt.getCompoundTag("index"));
-        side = ForgeDirection.values()[nbt.getByte("side")];
+        side = JavaTools.enumFromId(ForgeDirection.class, nbt.getByte("side"), ForgeDirection.UNKNOWN);
     }
 }

@@ -37,4 +37,18 @@ public final class JavaTools {
     public static String stripSurroundingQuotes(String stringToStripQuotes) {
         return stringToStripQuotes.replaceAll("^\"|\"$", "");
     }
+
+    /**
+     * Returns the enum constant with the given id, or {@code fallback} when the id is out of the valid range.
+     * <p>
+     * Ordinals and ids read from NBT, block metadata or network packets cannot be trusted: a single bad value used to
+     * throw {@link ArrayIndexOutOfBoundsException}, which for example broke world loading.
+     */
+    public static <T extends Enum<T>> T enumFromId(Class<T> type, int id, T fallback) {
+        T[] values = type.getEnumConstants();
+        if (values == null || id < 0 || id >= values.length) {
+            return fallback;
+        }
+        return values[id];
+    }
 }

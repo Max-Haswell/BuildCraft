@@ -13,6 +13,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.IFluidHandler;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.statements.StatementSlot;
 import buildcraft.api.transport.IInjectable;
 
@@ -135,7 +136,7 @@ public abstract class DockingStation {
 
     public void readFromNBT(NBTTagCompound nbt) {
         index = new BlockIndex(nbt.getCompoundTag("index"));
-        side = ForgeDirection.values()[nbt.getByte("side")];
+        side = JavaTools.enumFromId(ForgeDirection.class, nbt.getByte("side"), ForgeDirection.UNKNOWN);
         linkIsMain = nbt.getBoolean("isMain");
         robotTakingId = nbt.getLong("robotId");
     }

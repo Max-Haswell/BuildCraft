@@ -16,6 +16,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.IAreaProvider;
 import buildcraft.api.core.IBox;
 import buildcraft.api.core.ISerializable;
@@ -109,7 +110,7 @@ public class Box implements IBox, ISerializable {
     }
 
     public void initialize(NBTTagCompound nbttagcompound) {
-        kind = Kind.values()[nbttagcompound.getShort("kind")];
+        kind = JavaTools.enumFromId(Kind.class, nbttagcompound.getShort("kind"), Kind.STRIPES);
 
         initialize(
                 nbttagcompound.getInteger("xMin"),
@@ -390,7 +391,7 @@ public class Box implements IBox, ISerializable {
         yMax = stream.readShort();
         zMax = stream.readInt();
 
-        kind = Kind.values()[flags & 31];
+        kind = JavaTools.enumFromId(Kind.class, flags & 31, Kind.STRIPES);
         initialized = (flags & 64) != 0;
         isVisible = (flags & 32) != 0;
     }

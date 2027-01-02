@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.robots.AIRobot;
 import buildcraft.api.robots.DockingStation;
 import buildcraft.api.robots.EntityRobotBase;
@@ -89,7 +90,10 @@ public class AIRobotGoAndLinkToDock extends AIRobot {
     public void loadSelfFromNBT(NBTTagCompound nbt) {
         if (nbt.hasKey("stationIndex")) {
             BlockIndex index = new BlockIndex(nbt.getCompoundTag("stationIndex"));
-            ForgeDirection side = ForgeDirection.values()[nbt.getByte("stationSide")];
+            ForgeDirection side = JavaTools.enumFromId(
+                    ForgeDirection.class,
+                    nbt.getByte("stationSide"),
+                    ForgeDirection.UNKNOWN);
 
             station = robot.getRegistry().getStation(index.x, index.y, index.z, side);
         } else {

@@ -29,6 +29,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 
 import buildcraft.BuildCraftCore;
 import buildcraft.api.core.BCLog;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.BlockIndex;
 import buildcraft.api.core.IInvSlot;
 import buildcraft.api.core.IPathProvider;
@@ -109,9 +110,17 @@ public class TileBuilder extends TileAbstractBuilder
 
             double size = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-            cx = dx / size / 10;
-            cy = dy / size / 10;
-            cz = dz / size / 10;
+            if (size < 1.0E-4) {
+                // "from" and "to" are the same block (the path contains a duplicate): there is nothing to
+                // interpolate. Dividing by zero used to produce NaN steps, and next() then looped forever.
+                cx = 0;
+                cy = 0;
+                cz = 0;
+            } else {
+                cx = dx / size / 10;
+                cy = dy / size / 10;
+                cz = dz / size / 10;
+            }
 
             ix = from.x;
             iy = from.y;
@@ -140,7 +149,17 @@ public class TileBuilder extends TileAbstractBuilder
          * Return false when reached the end of the iteration
          */
         public BptBuilderBase next() {
+            // The step is at most 1/10 of the distance to the target, so a couple of dozen iterations is the normal
+            // case. The bound only exists so that a degenerate path cannot hang the server tick loop.
+            int attempts = 0;
+
             while (true) {
+                if (++attempts > 1000) {
+                    BCLog.logger.warn(
+                            "Giving up on the builder path segment at " + to.x + ", " + to.y + ", " + to.z);
+                    return null;
+                }
+
                 BptBuilderBase bpt;
 
                 int newX = Math.round(ix);
@@ -345,7 +364,10 @@ public class TileBuilder extends TileAbstractBuilder
                     currentPathIterator = new PathIterator(
                             start,
                             it,
-                            ForgeDirection.values()[worldObj.getBlockMetadata(xCoord, yCoord, zCoord)].getOpposite());
+                            JavaTools.enumFromId(
+                                    ForgeDirection.class,
+                                    worldObj.getBlockMetadata(xCoord, yCoord, zCoord),
+                                    ForgeDirection.UNKNOWN).getOpposite());
                 }
 
                 if (currentBuilder != null && currentBuilder.isDone(this)) {
@@ -387,8 +409,10 @@ public class TileBuilder extends TileAbstractBuilder
                                 xCoord,
                                 yCoord,
                                 zCoord,
-                                ForgeDirection.values()[worldObj.getBlockMetadata(xCoord, yCoord, zCoord)]
-                                        .getOpposite());
+                                JavaTools.enumFromId(
+                                        ForgeDirection.class,
+                                        worldObj.getBlockMetadata(xCoord, yCoord, zCoord),
+                                        ForgeDirection.UNKNOWN).getOpposite());
 
                         currentBuilder = recursiveBuilder.nextBuilder();
 

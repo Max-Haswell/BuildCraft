@@ -14,6 +14,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import buildcraft.BuildCraftBuilders;
 import buildcraft.api.blueprints.Translation;
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.builders.ItemBlueprint;
 import buildcraft.builders.ItemBlueprintStandard;
 import buildcraft.builders.ItemBlueprintTemplate;
@@ -116,8 +117,10 @@ public class RecursiveBlueprintReader {
                 } else if (subTile instanceof TileBuilder) {
                     TileBuilder builder = (TileBuilder) subTile;
                     blueprint = ItemBlueprint.loadBlueprint(builder.getStackInSlot(0));
-                    orientation = ForgeDirection.values()[architect.getWorldObj()
-                            .getBlockMetadata(subBlock.x, subBlock.y, subBlock.z)].getOpposite();
+                    orientation = JavaTools.enumFromId(
+                            ForgeDirection.class,
+                            architect.getWorldObj().getBlockMetadata(subBlock.x, subBlock.y, subBlock.z),
+                            ForgeDirection.UNKNOWN).getOpposite();
                 }
 
                 if (blueprint != null) {
@@ -142,10 +145,13 @@ public class RecursiveBlueprintReader {
                         currentSubReader.architect.xCoord - architect.getBox().xMin,
                         currentSubReader.architect.yCoord - architect.getBox().yMin,
                         currentSubReader.architect.zCoord - architect.getBox().zMin,
-                        ForgeDirection.values()[currentSubReader.architect.getWorldObj().getBlockMetadata(
-                                currentSubReader.architect.xCoord,
-                                currentSubReader.architect.yCoord,
-                                currentSubReader.architect.zCoord)].getOpposite());
+                        JavaTools.enumFromId(
+                                ForgeDirection.class,
+                                currentSubReader.architect.getWorldObj().getBlockMetadata(
+                                        currentSubReader.architect.xCoord,
+                                        currentSubReader.architect.yCoord,
+                                        currentSubReader.architect.zCoord),
+                                ForgeDirection.UNKNOWN).getOpposite());
 
                 currentSubReader = null;
                 subIndex++;
@@ -168,8 +174,10 @@ public class RecursiveBlueprintReader {
 
                 writingBlueprint.translateToBlueprint(transform);
 
-                ForgeDirection o = ForgeDirection.values()[architect.getWorldObj()
-                        .getBlockMetadata(architect.xCoord, architect.yCoord, architect.zCoord)].getOpposite();
+                ForgeDirection o = JavaTools.enumFromId(
+                        ForgeDirection.class,
+                        architect.getWorldObj().getBlockMetadata(architect.xCoord, architect.yCoord, architect.zCoord),
+                        ForgeDirection.UNKNOWN).getOpposite();
 
                 writingBlueprint.rotate = architect.readConfiguration.rotate;
                 writingBlueprint.excavate = architect.readConfiguration.excavate;

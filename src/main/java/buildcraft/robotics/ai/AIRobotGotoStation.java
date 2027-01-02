@@ -11,6 +11,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.robots.AIRobot;
 import buildcraft.api.robots.DockingStation;
 import buildcraft.api.robots.EntityRobotBase;
@@ -105,6 +106,6 @@ public class AIRobotGotoStation extends AIRobot {
     @Override
     public void loadSelfFromNBT(NBTTagCompound nbt) {
         stationIndex = new BlockIndex(nbt.getCompoundTag("stationIndex"));
-        stationSide = ForgeDirection.values()[nbt.getByte("stationSide")];
+        stationSide = JavaTools.enumFromId(ForgeDirection.class, nbt.getByte("stationSide"), ForgeDirection.UNKNOWN);
     }
 }

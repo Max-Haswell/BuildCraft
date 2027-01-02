@@ -19,6 +19,7 @@ import net.minecraftforge.common.util.Constants;
 
 import buildcraft.BuildCraftCore;
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.core.IAreaProvider;
 import buildcraft.api.core.Position;
 import buildcraft.builders.blueprints.RecursiveBlueprintReader;
@@ -176,7 +177,7 @@ public class TileArchitect extends TileBuildCraft implements IInventory, IBoxPro
 
         inv.readFromNBT(nbt);
 
-        mode = Mode.values()[nbt.getByte("mode")];
+        mode = JavaTools.enumFromId(Mode.class, nbt.getByte("mode"), Mode.NONE);
         name = nbt.getString("name");
         currentAuthorName = nbt.getString("lastAuthor");
 

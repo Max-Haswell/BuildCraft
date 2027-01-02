@@ -148,7 +148,10 @@ public class Position implements ISerializable {
         x = nbttagcompound.getDouble("i");
         y = nbttagcompound.getDouble("j");
         z = nbttagcompound.getDouble("k");
-        orientation = ForgeDirection.values()[nbttagcompound.getByte("orientation")];
+        orientation = JavaTools.enumFromId(
+                ForgeDirection.class,
+                nbttagcompound.getByte("orientation"),
+                ForgeDirection.UNKNOWN);
     }
 
     @Override

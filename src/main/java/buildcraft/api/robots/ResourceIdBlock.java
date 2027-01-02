@@ -13,6 +13,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import buildcraft.api.core.BlockIndex;
+import buildcraft.api.core.JavaTools;
 
 public class ResourceIdBlock extends ResourceId {
 
@@ -62,6 +63,6 @@ public class ResourceIdBlock extends ResourceId {
     protected void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
         index = new BlockIndex(nbt.getCompoundTag("index"));
-        side = ForgeDirection.values()[nbt.getByte("side")];
+        side = JavaTools.enumFromId(ForgeDirection.class, nbt.getByte("side"), ForgeDirection.UNKNOWN);
     }
 }

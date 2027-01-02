@@ -13,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 
+import buildcraft.api.core.JavaTools;
 import buildcraft.BuildCraftBuilders;
 import buildcraft.api.blueprints.BuildingPermission;
 import buildcraft.api.items.IBlueprintItem;
@@ -61,7 +62,10 @@ public abstract class ItemBlueprint extends ItemBuildCraft implements IBlueprint
         }
 
         if (NBTUtils.getItemData(stack).hasKey("permission")) {
-            BuildingPermission p = BuildingPermission.values()[NBTUtils.getItemData(stack).getByte("permission")];
+            BuildingPermission p = JavaTools.enumFromId(
+                    BuildingPermission.class,
+                    NBTUtils.getItemData(stack).getByte("permission"),
+                    BuildingPermission.ALL);
 
             if (p == BuildingPermission.CREATIVE_ONLY) {
                 list.add(StringUtils.localize("item.blueprint.creative_only"));

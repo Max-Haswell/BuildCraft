@@ -18,6 +18,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.BuildCraftCore;
 import buildcraft.api.core.ISerializable;
+import buildcraft.api.core.JavaTools;
 import buildcraft.api.tiles.IControllable;
 import buildcraft.core.DefaultProps;
 import buildcraft.core.lib.RFBattery;
@@ -149,7 +150,7 @@ public abstract class TileBuildCraft extends TileEntity implements IEnergyHandle
             battery.readFromNBT(nbt.getCompoundTag("battery"));
         }
         if (nbt.hasKey("lastMode")) {
-            mode = IControllable.Mode.values()[nbt.getByte("lastMode")];
+            mode = JavaTools.enumFromId(IControllable.Mode.class, nbt.getByte("lastMode"), IControllable.Mode.Unknown);
         }
     }
 
