@@ -135,11 +135,6 @@ def main() -> int:
     body.append(curated if curated else auto_table(tag, prev))
     body.append("")
     body.append(install_section(tag))
-    if prev:
-        body.append(
-            f"---\n\nПолный список коммитов: "
-            f"[{prev}...{tag}](https://github.com/{REPO}/compare/{prev}...{tag})"
-        )
     print("\n".join(body))
     return 0
 
