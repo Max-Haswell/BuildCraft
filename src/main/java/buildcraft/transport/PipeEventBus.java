@@ -34,6 +34,12 @@ public class PipeEventBus {
             EventHandler e = (EventHandler) o;
             return e.method.equals(method) && e.owner == owner;
         }
+
+        @Override
+        public int hashCode() {
+            // owner is compared by identity, so it must be hashed by identity as well
+            return method.hashCode() * 31 + System.identityHashCode(owner);
+        }
     }
 
     private static class EventHandlerCompare implements Comparator<EventHandler> {

@@ -8,6 +8,7 @@ package buildcraft.core.blueprints;
 
 import java.io.DataInput;
 import java.io.DataOutput;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -28,29 +29,54 @@ public class BptDataStream implements DataInput, DataOutput {
 
     @Override
     public void readFully(byte[] b) throws IOException {
-        char[] c = new char[b.length];
-
-        reader.read(c);
-
-        for (int i = 0; i < b.length; ++i) {
-            b[i] = (byte) c[i];
-        }
+        readFully(b, 0, b.length);
     }
 
     @Override
     public void readFully(byte[] b, int off, int len) throws IOException {
-        char[] c = new char[len];
-
-        reader.read(c);
-
+        // A single read() call is allowed to return fewer characters than asked for, and a truncated file has to be
+        // reported instead of being silently padded with zeroes.
         for (int i = 0; i < len; ++i) {
-            b[off + i] = (byte) c[i];
+            b[off + i] = (byte) readCharCode();
         }
     }
 
     @Override
     public int skipBytes(int n) throws IOException {
-        return reader.read(new char[n]);
+        int skipped = 0;
+
+        while (skipped < n && reader.read() >= 0) {
+            ++skipped;
+        }
+
+        return skipped;
+    }
+
+    /** Reads a single character, reporting the end of the stream as an {@link EOFException}. */
+    private int readCharCode() throws IOException {
+        int i = reader.read();
+
+        if (i < 0) {
+            throw new EOFException("Unexpected end of the blueprint file");
+        }
+
+        return i;
+    }
+
+    private static long parseLong(String value) throws IOException {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new IOException("Invalid number '" + value + "' in the blueprint file", e);
+        }
+    }
+
+    private static double parseDouble(String value) throws IOException {
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            throw new IOException("Invalid number '" + value + "' in the blueprint file", e);
+        }
     }
 
     @Override
@@ -67,7 +93,7 @@ public class BptDataStream implements DataInput, DataOutput {
 
     @Override
     public int readUnsignedByte() throws IOException {
-        return (short) readLong();
+        return (int) (readLong() & 0xFF);
     }
 
     @Override
@@ -77,12 +103,18 @@ public class BptDataStream implements DataInput, DataOutput {
 
     @Override
     public int readUnsignedShort() throws IOException {
-        return (int) readLong();
+        return (int) (readLong() & 0xFFFF);
     }
 
     @Override
     public char readChar() throws IOException {
-        return readUTF().charAt(0);
+        String str = readUTF();
+
+        if (str.isEmpty()) {
+            throw new IOException("Empty character attribute in the blueprint file");
+        }
+
+        return str.charAt(0);
     }
 
     @Override
@@ -94,26 +126,24 @@ public class BptDataStream implements DataInput, DataOutput {
     public long readLong() throws IOException {
         StringBuilder builder = new StringBuilder();
 
-        boolean exit = false;
-
-        while (!exit) {
+        while (true) {
             int i = reader.read();
             if (i < 0) {
-                break;
+                // The end of the stream is a valid terminator for the last value, but not for an empty one.
+                if (builder.length() == 0) {
+                    throw new EOFException("Unexpected end of the blueprint file");
+                }
+
+                return parseLong(builder.toString());
             }
 
             char c = (char) i;
-
-            switch (c) {
-                case ',':
-                    exit = true;
-                    break;
-                default:
-                    builder.append(c);
+            if (c == ',') {
+                return parseLong(builder.toString());
             }
-        }
 
-        return Long.parseLong(builder.toString());
+            builder.append(c);
+        }
     }
 
     @Override
@@ -125,26 +155,23 @@ public class BptDataStream implements DataInput, DataOutput {
     public double readDouble() throws IOException {
         StringBuilder builder = new StringBuilder();
 
-        boolean exit = false;
-
-        while (!exit) {
+        while (true) {
             int i = reader.read();
             if (i < 0) {
-                break;
+                if (builder.length() == 0) {
+                    throw new EOFException("Unexpected end of the blueprint file");
+                }
+
+                return parseDouble(builder.toString());
             }
 
             char c = (char) i;
-
-            switch (c) {
-                case ',':
-                    exit = true;
-                    break;
-                default:
-                    builder.append(c);
+            if (c == ',') {
+                return parseDouble(builder.toString());
             }
-        }
 
-        return Double.parseDouble(builder.toString());
+            builder.append(c);
+        }
     }
 
     @Override
@@ -156,20 +183,20 @@ public class BptDataStream implements DataInput, DataOutput {
     public String readUTF() throws IOException {
         StringBuilder builder = new StringBuilder();
 
-        boolean exit = false;
-
-        char c = (char) reader.read();
+        char c = (char) readCharCode();
 
         if (c != '\"') {
             throw new IOException("String does not start with '\"' character");
         }
 
-        while (reader.ready() && !exit) {
-            c = (char) reader.read();
+        while (true) {
+            // reader.ready() must not be used here: it reports "no characters available right now", not the end of
+            // the stream, so a slow stream would silently cut the string in half.
+            c = (char) readCharCode();
 
             switch (c) {
                 case '\\':
-                    c = (char) reader.read();
+                    c = (char) readCharCode();
 
                     switch (c) {
                         case 'n':
@@ -184,24 +211,23 @@ public class BptDataStream implements DataInput, DataOutput {
                         case '\"':
                             builder.append('\"');
                             break;
+                        default:
+                            // Unknown escape: keep the character instead of dropping it.
+                            builder.append(c);
                     }
 
                     break;
                 case '"':
-                    exit = true;
-                    break;
+                    int i = reader.read();
+
+                    if (i >= 0 && (char) i != ',') {
+                        throw new IOException("Missing ',' at end of attribute");
+                    }
+
+                    return builder.toString();
                 default:
                     builder.append(c);
             }
-        }
-
-        int i = reader.read();
-        c = (char) i;
-
-        if (c != ',' && i > 0) {
-            throw new IOException("Missing ',' at end of attribute");
-        } else {
-            return builder.toString();
         }
     }
 

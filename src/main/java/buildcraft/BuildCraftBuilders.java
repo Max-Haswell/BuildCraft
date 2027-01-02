@@ -10,10 +10,12 @@ import static buildcraft.BuildCraftCore.GTNH;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -316,6 +318,14 @@ public class BuildCraftBuilders extends BuildCraftMod {
         }
     }
 
+    private static void closeQuietly(java.io.Closeable stream) {
+        try {
+            stream.close();
+        } catch (IOException ignored) {
+            // Nothing useful can be done here.
+        }
+    }
+
     private static String getDownloadsDir() {
         final String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
 
@@ -325,14 +335,23 @@ public class BuildCraftBuilders extends BuildCraftMod {
             // or even moved to any destination, so we obtain real path with xdg-user-dir
             try {
                 Process process = Runtime.getRuntime().exec(new String[] { "xdg-user-dir", "DOWNLOAD" });
-                String line;
-                // Read the output *before* waiting: waiting first can deadlock the game if the process fills its
-                // output buffer (or just never exits).
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream(), "utf-8"))) {
-                    line = reader.readLine();
+                String line = null;
+                try {
+                    // Read the output *before* waiting: waiting first can deadlock the game if the process fills its
+                    // output buffer (or just never exits).
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(process.getInputStream(), "utf-8"))) {
+                        line = reader.readLine();
+                    }
+                    // Never block the game on a helper program that does not want to exit; the path is optional.
+                    if (!process.waitFor(2, TimeUnit.SECONDS)) {
+                        process.destroy();
+                    }
+                } finally {
+                    // The error stream is never read, but the pipe has to be closed or the descriptor leaks.
+                    closeQuietly(process.getErrorStream());
+                    closeQuietly(process.getOutputStream());
                 }
-                process.waitFor();
 
                 if (line != null) {
                     line = line.trim();

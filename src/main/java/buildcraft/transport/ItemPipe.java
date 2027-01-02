@@ -174,6 +174,11 @@ public class ItemPipe extends ItemBuildCraft implements IItemPipe {
                     ColorUtils.getFormattingTooltip(color) + EnumChatFormatting.ITALIC
                             + StringUtils.localize("color." + ColorUtils.getName(color)));
         }
+        // PipeToolTipManager is @SideOnly(CLIENT): FML refuses to load such a class on a dedicated server
+        // (SideTransformer throws "Attempted to load class ... for invalid side SERVER"), so never touch it there.
+        if (player == null || player.worldObj == null || !player.worldObj.isRemote) {
+            return;
+        }
         Class<? extends Pipe<?>> pipe = BlockGenericPipe.pipes.get(this);
         List<String> pipeDescriptionLines = PipeToolTipManager.getToolTip(pipe, advanced);
         if (!pipeDescriptionLines.isEmpty()) {
