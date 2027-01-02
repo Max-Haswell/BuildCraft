@@ -333,9 +333,11 @@ public class PipeTransportItems extends PipeTransport implements IDebuggable {
                 if (item.output == ForgeDirection.UNKNOWN) {
                     // TODO: Figure out why this is actually happening.
                     items.scheduleRemoval(item);
-                    BCLog.logger.warn(
-                            "Glitched item [Output direction UNKNOWN] removed from world @ " + container
-                                    .x() + ", " + container.y() + ", " + container.z() + "!");
+                    BCLog.logThrottledWarn(
+                            "itemOutputUnknown",
+                            "Glitched item [Output direction UNKNOWN] removed from world @ " + container.x() + ", "
+                                    + container.y() + ", " + container.z() + "!",
+                            30_000L);
                     continue;
                 }
 

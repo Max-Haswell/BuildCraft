@@ -218,7 +218,10 @@ public class PipeItemsEmzuli extends PipeItemsWood implements IGuiReturnHandler 
         if (slot < slotColors.length) {
             slotColors[slot] = (byte) colour;
         } else {
-            BCLog.logger.warn("Ignoring the out-of-range emzuli pipe colour slot " + slot);
+            BCLog.logThrottledWarn(
+                    "emzuliColourSlot",
+                    "Ignoring the out-of-range emzuli pipe colour slot " + slot,
+                    BCLog.DEFAULT_THROTTLE_MS);
         }
     }
 

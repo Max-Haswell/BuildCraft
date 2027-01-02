@@ -717,27 +717,14 @@ public class BuildCraftCore extends BuildCraftMod {
         }
 
         if (Utils.CAULDRON_DETECTED) {
-            BCLog.logger.warn("############################################");
-            BCLog.logger.warn("#                                          #");
-            BCLog.logger.warn("#  Cauldron has been detected! Please keep #");
-            BCLog.logger.warn("#  in mind that BuildCraft may NOT provide #");
-            BCLog.logger.warn("# support to Cauldron users, as the mod is #");
-            BCLog.logger.warn("# primarily tested without Bukkit/Spigot's #");
-            BCLog.logger.warn("#    changes to the Minecraft internals.   #");
-            BCLog.logger.warn("#                                          #");
-            BCLog.logger.warn("#  Any lag caused by BuildCraft on top of  #");
-            BCLog.logger.warn("#  Cauldron likely arises from workarounds #");
-            BCLog.logger.warn("#  which we apply to make sure BuildCraft  #");
-            BCLog.logger.warn("#  works properly with Cauldron installed. #");
-            BCLog.logger.warn("#                                          #");
-            BCLog.logger.warn("#     Thanks for your attention! ~ BC devs #");
-            BCLog.logger.warn("#                                          #");
-            BCLog.logger.warn("############################################");
-
-            // To people reading that code and thinking we're lying:
-            // Cauldron does not invalidate tile entities properly, causing
-            // issues with our tile entity cache. That is the bug and that
-            // is also the reason for the extra lag caused when using Cauldron.
+            // To people reading that code and thinking we're lying: Cauldron does not invalidate tile entities
+            // properly, which breaks our tile entity cache. That is the bug, and it is also the reason for the extra
+            // lag when Cauldron is installed. The banner is a single entry now: 16 separate lines in the log were
+            // just noise, and nothing in them said what actually changes.
+            BCLog.logger.warn(
+                    "Cauldron (Bukkit/Spigot on top of Forge) detected: BuildCraft is primarily tested without it. "
+                            + "The tile entity cache is disabled for compatibility here, so pipes and machines cost "
+                            + "more CPU than on plain Forge. Printed once per server start.");
         }
     }
 

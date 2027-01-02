@@ -121,11 +121,14 @@ public class PipeEventBus {
             try {
                 eventHandler.method.invoke(eventHandler.owner, event);
             } catch (Exception e) {
-                // A broken gate/pipe listener must not stay silent, or the gate just stops working
-                BCLog.logger.error(
+                // A broken gate/pipe listener must not stay silent, or the gate just stops working. It must not be
+                // able to flood the log either: the event bus runs thousands of times per tick.
+                BCLog.logThrottledError(
+                        "pipeEventBus." + eventHandler.owner.getClass().getName(),
                         "Unexpected exception in pipe event handler "
                                 + eventHandler.owner.getClass().getName() + "." + eventHandler.method.getName(),
-                        e);
+                        e,
+                        10_000L);
             }
         }
     }

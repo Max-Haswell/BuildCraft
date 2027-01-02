@@ -27,6 +27,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.api.core.IAreaProvider;
 import buildcraft.api.core.Position;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.power.IEngine;
 import buildcraft.api.power.ILaserTarget;
 import buildcraft.api.tiles.ITileAreaProvider;
@@ -58,7 +59,11 @@ public final class Utils {
         try {
             cauldron = Utils.class.getClassLoader().loadClass("org.spigotmc.SpigotConfig") != null;
         } catch (ClassNotFoundException e) {
-
+            // Plain Forge: this is the normal case, nothing to report.
+        } catch (LinkageError e) {
+            // The class is there but cannot be linked (a half-installed or broken Spigot/Cauldron install). Letting
+            // that escape would fail the static initialiser of Utils and take every user of it down with it.
+            BCLog.logger.warn("Could not check for Cauldron: org.spigotmc.SpigotConfig cannot be linked", e);
         }
         CAULDRON_DETECTED = cauldron;
     }
