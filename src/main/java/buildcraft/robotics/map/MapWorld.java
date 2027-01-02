@@ -1,7 +1,6 @@
 package buildcraft.robotics.map;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -67,11 +66,7 @@ public class MapWorld {
             File target = new File(location, "r" + x + "," + z + ".nbt");
             if (target.exists()) {
                 try {
-                    FileInputStream f = new FileInputStream(target);
-                    byte[] data = new byte[(int) target.length()];
-                    f.read(data);
-                    f.close();
-
+                    byte[] data = Files.readAllBytes(target.toPath());
                     NBTTagCompound nbt = NBTUtils.load(data);
                     if (nbt != null) {
                         region.readFromNBT(nbt);

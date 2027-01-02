@@ -7,6 +7,7 @@
 package buildcraft.transport;
 
 import java.util.List;
+import java.util.Locale;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
@@ -57,7 +58,7 @@ public class ItemPipeWire extends ItemBuildCraft {
         icons = new IIcon[PipeWire.VALUES.length];
         for (PipeWire pipeWire : PipeWire.VALUES) {
             icons[pipeWire.ordinal()] = par1IconRegister
-                    .registerIcon("buildcrafttransport:pipeWire/" + pipeWire.getColor().toLowerCase());
+                    .registerIcon("buildcrafttransport:pipeWire/" + pipeWire.getColor().toLowerCase(Locale.ENGLISH));
         }
     }
 

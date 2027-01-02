@@ -8,6 +8,7 @@ package buildcraft;
 
 import static buildcraft.BuildCraftCore.GTNH;
 
+import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.block.Block;
@@ -422,14 +423,14 @@ public class BuildCraftEnergy extends BuildCraftMod {
                     }
                 } else {
                     boolean found = false;
-                    String biomeName = strippedId.toUpperCase();
+                    String biomeName = strippedId.toUpperCase(Locale.ENGLISH);
 
                     for (BiomeDictionary.Type t : BiomeDictionary.Type.values()) {
-                        String biomeType = t.name().toUpperCase();
+                        String biomeType = t.name().toUpperCase(Locale.ENGLISH);
 
                         for (BiomeGenBase b : BiomeDictionary.getBiomesForType(t)) {
-                            if (b.biomeName.toUpperCase().equals(biomeName)
-                                    || biomeType.toUpperCase().equals(biomeName)) {
+                            if (b.biomeName.toUpperCase(Locale.ENGLISH).equals(biomeName)
+                                    || biomeType.toUpperCase(Locale.ENGLISH).equals(biomeName)) {
                                 list.add(b.biomeID);
                                 found = true;
                             }

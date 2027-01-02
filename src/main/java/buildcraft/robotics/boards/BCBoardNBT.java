@@ -4,6 +4,7 @@ import java.lang.reflect.Constructor;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,7 +36,7 @@ public class BCBoardNBT extends RedstoneBoardRobotNBT {
     public BCBoardNBT(String id, String name, Class<? extends RedstoneBoardRobot> board, String boardType) {
         this.id = id;
         this.boardType = boardType;
-        this.upperName = name.substring(0, 1).toUpperCase() + name.substring(1);
+        this.upperName = name.substring(0, 1).toUpperCase(Locale.ENGLISH) + name.substring(1);
         this.texture = new ResourceLocation(DefaultProps.TEXTURE_PATH_ROBOTS + "/robot_" + name + ".png");
 
         Constructor<? extends RedstoneBoardRobot> boardInitLocal;

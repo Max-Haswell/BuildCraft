@@ -81,7 +81,7 @@ public final class HeuristicBlockDetection {
                             BCLog.logger.error("Unexpected exception in HeuristicBlockDetection", e);
                         }
                     } catch (Exception e) {
-
+                        BCLog.logger.error("Unexpected exception in HeuristicBlockDetection", e);
                     }
                 }
             }

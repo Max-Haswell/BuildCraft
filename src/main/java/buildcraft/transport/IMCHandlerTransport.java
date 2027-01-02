@@ -84,7 +84,9 @@ public class IMCHandlerTransport extends IMCHandler {
                 ItemStack modItemStack = m.getItemStackValue();
                 BuildCraftTransport.facadeItem.addFacade(modItemStack);
             }
-        } catch (Exception ex) {}
+        } catch (Exception ex) {
+            BCLog.logger.error("Unexpected exception in processFacadeIMC", ex);
+        }
     }
 
     public static void processBlacklistFacadeIMC(IMCEvent event, IMCMessage message) {
@@ -103,6 +105,8 @@ public class IMCHandlerTransport extends IMCHandler {
                                 "Invalid blacklist-facade message from mod %s. Send an ItemStackMessage instead.",
                                 message.getSender()));
             }
-        } catch (Throwable e) {}
+        } catch (Throwable t) {
+            BCLog.logger.error("Unexpected exception in processBlacklistFacadeIMC", t);
+        }
     }
 }

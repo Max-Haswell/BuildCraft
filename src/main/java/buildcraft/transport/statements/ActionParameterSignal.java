@@ -82,6 +82,11 @@ public class ActionParameterSignal implements IStatementParameter {
     }
 
     @Override
+    public int hashCode() {
+        return color == null ? 0 : color.ordinal();
+    }
+
+    @Override
     public String getDescription() {
         if (color == null) {
             return null;

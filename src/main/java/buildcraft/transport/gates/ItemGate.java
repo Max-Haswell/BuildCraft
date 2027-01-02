@@ -25,6 +25,7 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.BuildCraftTransport;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.gates.GateExpansions;
 import buildcraft.api.gates.IGateExpansion;
 import buildcraft.api.transport.IPipe;
@@ -121,7 +122,9 @@ public class ItemGate extends ItemBuildCraft implements IPipePluggableItem {
                     return true;
                 }
             }
-        } catch (RuntimeException error) {}
+        } catch (RuntimeException error) {
+            BCLog.logger.debug("Could not read the gate expansions of " + stack + ": " + error);
+        }
 
         return false;
     }
@@ -143,7 +146,9 @@ public class ItemGate extends ItemBuildCraft implements IPipePluggableItem {
                     expansions.add(ex);
                 }
             }
-        } catch (RuntimeException error) {}
+        } catch (RuntimeException error) {
+            BCLog.logger.debug("Could not read the gate expansions of " + stack + ": " + error);
+        }
 
         return expansions;
     }

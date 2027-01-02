@@ -89,7 +89,7 @@ public class TriggerPipeSignal extends BCStatement implements ITriggerInternal {
     @Override
     public void registerIcons(IIconRegister register) {
         icon = register.registerIcon(
-                "buildcrafttransport:triggers/trigger_pipesignal_" + color.name().toLowerCase()
+                "buildcrafttransport:triggers/trigger_pipesignal_" + color.name().toLowerCase(Locale.ENGLISH)
                         + "_"
                         + (active ? "active" : "inactive"));
     }

@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.util.List;
+import java.util.Locale;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -308,7 +309,7 @@ public class BuildCraftBuilders extends BuildCraftMod {
     }
 
     private static String getDownloadsDir() {
-        final String os = System.getProperty("os.name").toLowerCase();
+        final String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
 
         if (os.contains("nix") || os.contains("lin") || os.contains("mac")) {
             // Linux, Mac or other UNIX
@@ -316,12 +317,20 @@ public class BuildCraftBuilders extends BuildCraftMod {
             // or even moved to any destination, so we obtain real path with xdg-user-dir
             try {
                 Process process = Runtime.getRuntime().exec(new String[] { "xdg-user-dir", "DOWNLOAD" });
-                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), "utf-8"));
+                String line;
+                // Read the output *before* waiting: waiting first can deadlock the game if the process fills its
+                // output buffer (or just never exits).
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream(), "utf-8"))) {
+                    line = reader.readLine();
+                }
                 process.waitFor();
-                String line = reader.readLine().trim();
-                reader.close();
 
-                if (line.length() > 0) {
+                if (line != null) {
+                    line = line.trim();
+                }
+
+                if (line != null && line.length() > 0) {
                     return line;
                 }
             } catch (Exception ignored) {

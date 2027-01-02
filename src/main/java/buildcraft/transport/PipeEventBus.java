@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+import buildcraft.api.core.BCLog;
 import buildcraft.transport.pipes.events.PipeEvent;
 import buildcraft.transport.pipes.events.PipeEventPriority;
 
@@ -120,7 +121,11 @@ public class PipeEventBus {
             try {
                 eventHandler.method.invoke(eventHandler.owner, event);
             } catch (Exception e) {
-
+                // A broken gate/pipe listener must not stay silent, or the gate just stops working
+                BCLog.logger.error(
+                        "Unexpected exception in pipe event handler "
+                                + eventHandler.owner.getClass().getName() + "." + eventHandler.method.getName(),
+                        e);
             }
         }
     }

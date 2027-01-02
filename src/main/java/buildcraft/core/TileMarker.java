@@ -241,9 +241,10 @@ public class TileMarker extends TileBuildCraft implements ITileAreaProvider {
                 Block block = worldObj.getBlock(coords[0], coords[1], coords[2]);
 
                 if (block == BuildCraftCore.markerBlock) {
-                    TileMarker marker = (TileMarker) worldObj.getTileEntity(coords[0], coords[1], coords[2]);
+                    // The chunk may be partially loaded, so the tile entity is not guaranteed to be here yet
+                    TileEntity tile = worldObj.getTileEntity(coords[0], coords[1], coords[2]);
 
-                    if (linkTo(marker, n)) {
+                    if (tile instanceof TileMarker && linkTo((TileMarker) tile, n)) {
                         break;
                     }
                 }
@@ -254,9 +255,10 @@ public class TileMarker extends TileBuildCraft implements ITileAreaProvider {
                 block = worldObj.getBlock(coords[0], coords[1], coords[2]);
 
                 if (block == BuildCraftCore.markerBlock) {
-                    TileMarker marker = (TileMarker) worldObj.getTileEntity(coords[0], coords[1], coords[2]);
+                    // The chunk may be partially loaded, so the tile entity is not guaranteed to be here yet
+                    TileEntity tile = worldObj.getTileEntity(coords[0], coords[1], coords[2]);
 
-                    if (linkTo(marker, n)) {
+                    if (tile instanceof TileMarker && linkTo((TileMarker) tile, n)) {
                         break;
                     }
                 }

@@ -6,6 +6,7 @@
  */
 package buildcraft.core.statements;
 
+import java.util.Locale;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -83,11 +84,16 @@ public class StatementParameterDirection implements IStatementParameter {
     }
 
     @Override
+    public int hashCode() {
+        return direction == null ? 0 : direction.ordinal();
+    }
+
+    @Override
     public String getDescription() {
         if (direction == ForgeDirection.UNKNOWN) {
             return "";
         } else {
-            return StringUtils.localize("direction." + direction.name().toLowerCase());
+            return StringUtils.localize("direction." + direction.name().toLowerCase(Locale.ENGLISH));
         }
     }
 

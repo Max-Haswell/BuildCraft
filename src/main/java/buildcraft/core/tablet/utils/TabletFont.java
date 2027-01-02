@@ -1,6 +1,7 @@
 package buildcraft.core.tablet.utils;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -78,10 +79,30 @@ public final class TabletFont {
     private final TIntObjectMap<Glyph> glyphs = new TIntObjectHashMap<>();
 
     public TabletFont(File file) throws Exception {
-        this(new FileInputStream(file));
+        try (InputStream stream = new FileInputStream(file)) {
+            load(stream);
+        }
     }
 
-    public TabletFont(InputStream stream) throws Exception {
+    /** The stream is read until its end and is <b>not</b> closed: the caller keeps ownership of it. */
+    public TabletFont(InputStream source) throws Exception {
+        load(source);
+    }
+
+    private static byte[] readAll(InputStream source) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int read;
+        while ((read = source.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
+    }
+
+    private void load(InputStream source) throws Exception {
+        // Read everything up front: "available()" is only reliable on an in-memory stream, and is used below.
+        InputStream stream = new ByteArrayInputStream(readAll(source));
+
         int loaded = 0;
 
         while (stream.available() > 0) {
@@ -124,8 +145,6 @@ public final class TabletFont {
             }
             loaded += sectionLength;
         }
-
-        stream.close();
     }
 
     public boolean isBold() {

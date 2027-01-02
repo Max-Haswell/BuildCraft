@@ -18,6 +18,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 
 import buildcraft.BuildCraftTransport;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.EnumColor;
 import buildcraft.core.lib.gui.BuildCraftContainer;
 import buildcraft.core.lib.gui.GuiBuildCraft;
@@ -173,7 +174,9 @@ public class ContainerEmzuliPipe extends BuildCraftContainer {
                 data.writeByte(color == null ? 0 : color.ordinal() + 1);
                 PacketGuiReturn pkt = new PacketGuiReturn(pipe.getContainer(), bytes.toByteArray());
                 pkt.sendPacket();
-            } catch (IOException ex) {}
+            } catch (IOException ex) {
+                BCLog.logger.error("Could not send the emzuli pipe colour to the client", ex);
+            }
         }
 
         @Override

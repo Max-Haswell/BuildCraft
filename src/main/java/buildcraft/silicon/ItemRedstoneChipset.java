@@ -95,8 +95,8 @@ public class ItemRedstoneChipset extends ItemBuildCraft {
         for (Chipset chipset : Chipset.VALUES) {
             GameRegistry.registerCustomItemStack(chipset.getChipsetName(), chipset.getStack());
             OreDictionary.registerOre(
-                    "chipset" + chipset.name().toUpperCase().substring(0, 1)
-                            + chipset.name().toLowerCase().substring(1),
+                    "chipset" + chipset.name().toUpperCase(Locale.ENGLISH).substring(0, 1)
+                            + chipset.name().toLowerCase(Locale.ENGLISH).substring(1),
                     chipset.getStack());
         }
     }

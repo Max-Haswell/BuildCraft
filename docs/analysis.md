@@ -512,6 +512,44 @@ lookups» (`0e3cfb4`). Оно перенесено в форк коммитом 
 * Автоматическая проверка локализации в CI (сейчас — ручной скрипт: `grep`/diff ключей `en_US` против остальных языков).
 * Профилирование горячих путей труб (волна 4).
 
+### 9.4 Второй проход по коду (30.12.2026, релиз v1.0.4)
+
+Отдельная ревизия «на ошибки» уже после релиза v1.0.3: сплошные `grep`-проходы по всем 1 027 `.java` файлам
+(пустые `catch`, `catch (Throwable)`, `String ==`, `Thread.sleep`, `while (true)`, `new Random`,
+`Integer.parseInt`, `equals` без `hashCode`, `toLowerCase()/toUpperCase()` без `Locale`, работа с потоками,
+разыменование результата `getTileEntity`) + чтение всех найденных мест целиком. Ниже — что нашлось и что сделано.
+
+| # | Находка | Как решено |
+|---|---|---|
+| 1 | **`factory/PumpDimensionList`: битая строка `general.pumpDimensionControl` роняла загрузку конфига.** Неверный префикс, отсутствующий второй `/` и нечисловой ID измерения выбрасывали `RuntimeException`/`NumberFormatException` прямо из `BuildCraftFactory.reloadConfig` (вызов из обработчика `PostConfigChangedEvent`) | разбор вынесен в `parseEntry`: каждая запись проверяется, при ошибке пишется `warn` с текстом записи и она пропускается; `null`-строка и «пустой список» тоже логируются. Заодно зафиксирован комментарием порядок приоритетов (последняя запись в конфиге выигрывает) |
+| 2 | **`api/statements/StatementSlot.equals` → NPE.** При двух `null`-параметрах проверка `p1 == null && p2 != null` не срабатывала, и код падал на `p1.equals(p2)`; `parameters == null` тоже не проверялся | сравнение переписано (оба `null` — равны, один `null` — не равны), добавлена проверка массива; добавлен `hashCode` (identity для `statement`, как и в `equals`) |
+| 3 | **`core/tablet/utils/TabletFont`: `while (stream.available() > 0)`** — для произвольного `InputStream` `available()` не означает «данные ещё есть», шрифт мог прочитаться частично. Поток, открытый конструктором `TabletFont(File)`, не закрывался при исключении | поток читается в память целиком (`readAll`) и разбирается из `ByteArrayInputStream`, где `available()` точен; `TabletFont(File)` — `try-with-resources`; конструктор `TabletFont(InputStream)` больше не закрывает чужой поток, зато `TabletFontManager.register` закрывает переданный ему поток |
+| 4 | **`builders/LibraryDatabase`: `f.read(data)` без проверки результата, потоки без `try-with-resources`** — чертёж мог загрузиться обрезанным, файл оставался открытым при исключении | чтение заменено на `Files.readAllBytes`, запись — на `try-with-resources`; недостижимый `catch (FileNotFoundException)` объединён с `IOException` |
+| 5 | **`robotics/map/MapWorld.getRegion`: та же схема с `read` без проверки** — регион карты роботов мог прочитаться частично | `Files.readAllBytes` |
+| 6 | **`transport/stripes/PipeExtensionListener`: NPE при отсутствии тайла.** `w.getTileEntity(...).writeToNBT(nbt)` — если тайла в этот момент нет (чанк/блок уже заменили), удлинитель трубы падал и предмет терялся | проверка на `null`: пишется `warn`, предмет возвращается игроку (`sendItem`), обработка запроса пропускается |
+| 7 | **`core/TileMarker`: каст `(TileMarker)` без проверки** сразу после проверки типа блока — при недогруженном чанке возможен `ClassCastException`/`NPE` | `tile instanceof TileMarker && linkTo(...)` в обоих местах |
+| 8 | **`transport/PipeEventBus.handleEvent` проглатывал `Exception`** — сломанный обработчик (гейт, труба, плагин) молча переставал работать, диагностировать невозможно | `BCLog.logger.error` с классом и методом обработчика |
+| 9 | **`transport/IMCHandlerTransport`: два пустых `catch`** (`catch (Exception ex) {}`, `catch (Throwable e) {}`) — сообщения IMC от других модов терялись без следа | оба пишут `error` с именем метода |
+| 10 | **`builders/HeuristicBlockDetection`: пустой `catch` вокруг перебора блоков** — при регистрации схематики блоков одного сломанного мода ошибка терялась | пишется `error` (как и во вложенном `catch`, который уже логировал) |
+| 11 | **`transport/gates/ItemGate`: два пустых `catch (RuntimeException)`** при чтении NBT-тегов расширений гейта — повреждённый предмет молча терял расширения | `debug`-лог с текстом ошибки |
+| 12 | **`transport/ItemFacade`: пустой `catch (IndexOutOfBoundsException)`** при перечислении фейсадов | `debug`-лог |
+| 13 | **`transport/gui/ContainerEmzuliPipe`: пустой `catch (IOException)`** при отправке цвета в GUI | `error`-лог |
+| 14 | **15 вызовов `toLowerCase()`/`toUpperCase()` без `Locale`** в 13 файлах (`BuildCraftBuilders`, `BuildCraftEnergy`, `BCBoardNBT`, `ItemRedstoneChipset`, `ItemPipeWire`, гейты/триггеры). В турецкой локали `"LINUX".toLowerCase()` даёт `lınux`, и проверка `os.contains("lin")` перестаёт работать; для имён иконок/оре-словарей это тоже риск | везде `Locale.ENGLISH` |
+| 15 | **`BuildCraftBuilders.getDownloadsDir`: `process.waitFor()` до чтения stdout** — классический риск дедлока (процесс ждёт, пока прочитают его вывод), плюс `reader.readLine().trim()` без проверки на `null` | сначала читается строка (в `try-with-resources`), потом `waitFor()`, результат проверяется на `null` |
+| 16 | **`equals` без `hashCode`** в `StatementParameterItemStack`, `StatementParameterItemStackExact`, `StatementParameterDirection`, `ActionParameterSignal` — нарушение контракта, такие объекты нельзя класть в `HashMap`/`HashSet` | добавлены `hashCode`, согласованные с `equals` |
+
+**Проверено, действий не требует:**
+
+* `core/lib/utils/Utils.java:60` — пустой `catch (ClassNotFoundException)` — это намеренное определение Cauldron (проверка наличия класса), поведение верное.
+* `BuildCraftEnergy.setBiomeList` и `Version.parseInt` — `Integer.parseInt` уже под `try/catch` с предварительной проверкой регулярным выражением; `CommandHelpers.getWorld` — под `catch (Exception)`; это все остальные места, где строка из конфига или команды превращается в число.
+* `factory/TileTank.getTopTank/getBottomTank` — `while (true)` ограничен высотой мира (не более 256 танков), риска зависания нет.
+* `api/blueprints/MappingRegistry`, `core/lib/gui/AdvancedSlot`, `energy/worldgen/GenLayerBiomeReplacer`, `transport/render/FacadeBlockAccess` — отладочный `System.out` только в закомментированном коде.
+* `new Thread(...)` (4 шт.) — все daemon-потоки с именем и корректной остановкой; `Thread.sleep` — один, в потоке планшета, под `InterruptedException`.
+
+**Как проверялось:** все изменённые файлы разобраны парсером `tree-sitter-java` (0 ошибок), вручную просмотрены импорты
+добавленных типов (`Locale`, `BCLog`, `Files`, `Item`, `TileEntity`), удалены ставшие лишними импорты
+(`FileInputStream`, `FileNotFoundException`). Компиляция — в CI (локально JDK/Gradle нет).
+
 ---
 
 ## 10. Релиз и CI

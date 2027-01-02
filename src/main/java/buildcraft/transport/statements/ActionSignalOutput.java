@@ -67,6 +67,6 @@ public class ActionSignalOutput extends BCStatement implements IActionInternal {
     @Override
     public void registerIcons(IIconRegister register) {
         icon = register.registerIcon(
-                "buildcrafttransport:triggers/trigger_pipesignal_" + color.name().toLowerCase() + "_active");
+                "buildcrafttransport:triggers/trigger_pipesignal_" + color.name().toLowerCase(Locale.ENGLISH) + "_active");
     }
 }

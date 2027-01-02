@@ -17,19 +17,38 @@ public class StatementSlot {
             return false;
         }
         StatementSlot s = (StatementSlot) o;
-        if (s.statement != statement || parameters.length != s.parameters.length) {
+        if (s.statement != statement) {
+            return false;
+        }
+        if (parameters == null || s.parameters == null) {
+            return parameters == s.parameters;
+        }
+        if (parameters.length != s.parameters.length) {
             return false;
         }
         for (int i = 0; i < parameters.length; i++) {
             IStatementParameter p1 = parameters[i];
             IStatementParameter p2 = s.parameters[i];
-            if (p1 == null && p2 != null) {
-                return false;
-            }
-            if (!(p1.equals(p2))) {
+            if (p1 == null) {
+                // Both null is fine, but a null parameter used to cause a NullPointerException here
+                if (p2 != null) {
+                    return false;
+                }
+            } else if (!p1.equals(p2)) {
                 return false;
             }
         }
         return true;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = System.identityHashCode(statement);
+        if (parameters != null) {
+            for (IStatementParameter parameter : parameters) {
+                result = 31 * result + (parameter == null ? 0 : parameter.hashCode());
+            }
+        }
+        return result;
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import buildcraft.BuildCraftTransport;
+import buildcraft.api.core.BCLog;
 import buildcraft.api.core.Position;
 import buildcraft.api.transport.IStripesActivator;
 import buildcraft.core.proxy.CoreProxy;
@@ -95,8 +96,16 @@ public class PipeExtensionListener {
                 // Step 1: Copy over and remove existing pipe
                 Block oldBlock = w.getBlock(r.x, r.y, r.z);
                 int oldMeta = w.getBlockMetadata(r.x, r.y, r.z);
+                TileEntity oldTile = w.getTileEntity(r.x, r.y, r.z);
+                if (oldTile == null) {
+                    BCLog.logger.warn(
+                            "Cannot move pipe at " + r.x + ", " + r.y + ", " + r.z
+                                    + ": the tile entity is missing, returning the pipe item");
+                    r.h.sendItem(r.stack, r.o.getOpposite());
+                    continue;
+                }
                 NBTTagCompound nbt = new NBTTagCompound();
-                w.getTileEntity(r.x, r.y, r.z).writeToNBT(nbt);
+                oldTile.writeToNBT(nbt);
                 w.setBlockToAir(r.x, r.y, r.z);
 
                 boolean failedPlacement = false;

@@ -12,8 +12,9 @@ public class TabletFontManager {
     public HashMap<String, TabletFont> fonts = new HashMap<>();
 
     public TabletFont register(String name, InputStream stream) {
-        try {
-            fonts.put(name, new TabletFont(stream));
+        // TabletFont reads the stream to its end but does not own it, so close it here
+        try (InputStream in = stream) {
+            fonts.put(name, new TabletFont(in));
         } catch (Exception e) {
             BCLog.logger.error("Unexpected exception in TabletFontManager", e);
         }

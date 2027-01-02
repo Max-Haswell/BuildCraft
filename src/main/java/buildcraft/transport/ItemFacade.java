@@ -321,7 +321,7 @@ public class ItemFacade extends ItemBuildCraft implements IFacadeItem, IPipePlug
 
                 addFacade(stack);
             } catch (IndexOutOfBoundsException e) {
-
+                BCLog.logger.debug("Skipping facade item with an invalid metadata: " + e);
             } catch (Throwable t) {
                 BCLog.logger.error("Unexpected exception in ItemFacade", t);
             }

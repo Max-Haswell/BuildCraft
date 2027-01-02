@@ -1,6 +1,7 @@
 package buildcraft.core.statements;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
@@ -108,6 +109,15 @@ public class StatementParameterItemStackExact implements IStatementParameter {
         } else {
             return stack2 == null;
         }
+    }
+
+    @Override
+    public int hashCode() {
+        // Weak, but valid: two "equal" stacks always share the same item and metadata
+        if (stack == null) {
+            return 0;
+        }
+        return Item.getIdFromItem(stack.getItem()) * 31 + stack.getItemDamage();
     }
 
     @Override
